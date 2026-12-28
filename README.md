@@ -10,6 +10,12 @@ Every team, coach and trophy is made up. It isn't connected to any real league.
 
 It's the hockey one. The football one is [Fourth & Forever](https://github.com/ZanierM/fourth-and-forever).
 
+## Playing without a connection
+
+Do this once, while you're online: open the game in your phone's browser, add it to your Home Screen, and open it from there. When the title screen says there's a copy on this device, it's ready for airplane mode.
+
+On an iPhone, the Home Screen version keeps its own save, so start your career there. A career you've started in Safari won't carry over.
+
 ## Changing it
 
 `index.html` is the whole game in one file. It's built from `src`, so make changes there and then run:
@@ -23,6 +29,7 @@ It's the hockey one. The football one is [Fourth & Forever](https://github.com/Z
 | `src/cards.js` | The story cards, the overtime plays and the endings |
 | `src/art.js` | Everything drawn: the headshot, crests, rink, plays and the Kettle |
 | `src/ui.js`, `src/style.css` | The screens |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | What lets it go on a Home Screen and open without a connection |
 
 Three checks, all with plain Node and nothing to install:
 

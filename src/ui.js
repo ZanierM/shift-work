@@ -61,7 +61,7 @@ function startScreen() {
   </form>
   ${past.length ? `<section class="past"><h2>Past careers</h2><ul>${past.slice(0, 6).map(c => `<li><span><b>${esc(c.name)}</b><small>${POS[c.pos].name}, ${plur(c.yrs, 'season')}${c.rings ? `, ${plur(c.rings, 'Kettle')}` : ''}, ${c.teeth} teeth</small></span><span>${c.in ? 'Hall of Fame' : `${feet(c.leg)} feet short`}</span></li>`).join('')}</ul></section>` : ''}
   <details class="row"><summary><span>New to hockey?</span></summary><div class="in"><dl class="words">${WORDS.map(w => `<div><dt>${w[0]}</dt><dd>${w[1]}</dd></div>`).join('')}</dl></div></details>
-  <p class="fine">Every team, town rink, coach and trophy is made up. It isn’t connected to any real league.</p>${shareTag}
+  <p class="fine">Every team, town rink, coach and trophy is made up. It isn’t connected to any real league.</p><p class="fine" id="offline"${offline ? '' : ' hidden'}>There’s a copy on this device, so it works without a connection.</p>${shareTag}
   </div><div class="go"><div class="wrap"><button class="btn${live && !done ? ' quiet' : ''}" type="submit" form="new" id="begin">${live && !done ? 'Start a new career' : 'Start your career'}</button></div></div></main></div>`;
 }
 const WORDS = [['Juniors', 'Teenagers’ leagues, a long way from home. You live with a local family and see the country from a bus.'],
@@ -409,6 +409,10 @@ app.addEventListener('change', e => {
 });
 let rw = document.documentElement.clientWidth;
 addEventListener('resize', () => { const w = document.documentElement.clientWidth; if (w === rw) return; rw = w; const s = qs('.strip'); if (s && G) { const d = document.createElement('div'); d.innerHTML = strip(); s.innerHTML = d.firstElementChild.innerHTML; } });
+
+/* on the web, keep a copy on the device so that the game opens without a connection (sw.js). Pages on claude.ai can't */
+let offline = false;
+if (!window.claude && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { offline = true; const l = qs('#offline'); if (l) l.hidden = false; }).catch(() => { /* it still plays online */ });
 
 /* a new version of the page can arrive mid-career: hand the save across */
 const hot = window.claude && window.claude.hot;
