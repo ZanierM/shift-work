@@ -23,7 +23,8 @@ const season = y => ssn(y).slice(2);
 /* ---------- colours follow the team ---------- */
 const NEUTRAL = { c1: '#1f4e79', c2: '#ffffff' };
 const inJuniors = () => G.lvl === 'J' || (G.step === 'mid' && G.S && G.S.jr);
-function side(h) { return h ? (h.lvl === 'P' ? TEAMS[h.t] : JUNIORS[h.t]) : !inJuniors() && G.team != null ? TEAMS[G.team] : G.jr ? JUNIORS[G.jr.id] : NEUTRAL; }
+const onTheFarm = () => G.step === 'mid' && G.tier === 6;
+function side(h) { return h ? (h.lvl !== 'P' ? JUNIORS[h.t] : h.farm ? TEAMS[h.t].farm : TEAMS[h.t]) : !inJuniors() && G.team != null ? (onTheFarm() ? TEAMS[G.team].farm : TEAMS[G.team]) : G.jr ? JUNIORS[G.jr.id] : NEUTRAL; }
 function paint(t) {
   const s = document.documentElement.style, o = on(t.c1);
   const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255], bg = '#' + m.slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
@@ -61,17 +62,45 @@ function startScreen() {
   </form>
   ${past.length ? `<section class="past"><h2>Past careers</h2><ul>${past.slice(0, 6).map(c => `<li><span><b>${esc(c.name)}</b><small>${POS[c.pos].name}, ${plur(c.yrs, 'season')}${c.rings ? `, ${plur(c.rings, 'Kettle')}` : ''}, ${c.teeth} teeth</small></span><span>${c.in ? 'Hall of Fame' : `${feet(c.leg)} feet short`}</span></li>`).join('')}</ul></section>` : ''}
   <details class="row"><summary><span>New to hockey?</span></summary><div class="in"><dl class="words">${WORDS.map(w => `<div><dt>${w[0]}</dt><dd>${w[1]}</dd></div>`).join('')}</dl></div></details>
-  <p class="fine">Every team, town rink, coach and trophy is made up. It isn’t connected to any real league.</p><p class="fine" id="offline"${offline ? '' : ' hidden'}>There’s a copy on this device, so it works without a connection.</p>${shareTag}
+  ${logoRow()}
+  <p class="fine">The teams are real. Everything else is made up: the players, the coaches, the trophies and the moose. It’s got nothing to do with the leagues, the clubs or the schools.</p><p class="fine" id="offline"${offline ? '' : ' hidden'}>There’s a copy on this device, so it works without a connection.</p>${shareTag}
   </div><div class="go"><div class="wrap"><button class="btn${live && !done ? ' quiet' : ''}" type="submit" form="new" id="begin">${live && !done ? 'Start a new career' : 'Start your career'}</button></div></div></main></div>`;
 }
 const WORDS = [['Juniors', 'Teenagers’ leagues, a long way from home. You live with a local family and see the country from a bus.'],
-  ['The farm team', 'Every big club owns a smaller one, in a smaller town, where you wait and get better.'], ['Two-way contract', 'You’re paid a lot when you’re up with the big club, and about a tenth of that when you’re on the farm.'],
+  ['College', 'It’s half as many games as juniors, against grown men with essays due. You have to wear a cage, so your teeth are safe.'], ['The farm team', 'Every big club owns a smaller one, in a smaller town, where you wait and get better.'], ['Two-way contract', 'You’re paid a lot when you’re up with the big club, and about a tenth of that when you’re on the farm.'],
   ['Waivers', 'If they want to send an experienced player down, every other team gets a day to take him first.'], ['48–27–9', 'Wins, losses, and losses in overtime. You get two points for a win and one for an overtime loss.'],
   ['Healthy scratch', 'You’re fit, but you’re not picked. You watch in a suit.'], ['Plus-minus', 'Goals scored while you were on the ice, minus goals let in. People argue about whether it means anything.'],
   ['No-trade clause', 'They can’t send you anywhere unless you say so.'], ['Enforcer', 'His job is to fight. There’s less of it every year.'], ['The Kettle', 'The league trophy. It’s a kettle.'],
   ['Wear', 'How battered you are. It brings on injuries and makes you age faster.'], ['Your rink', 'The ice at the top of the screen is your whole career. Good seasons move you up it, and the far net’s the Hall of Fame.']];
 /* on claude.ai this button opens the share menu; anywhere else it sends the link */
 const shareTag = window.claude ? '<claude-share hidden><button class="link" type="button">Share the game</button></claude-share>' : '<button class="link" type="button" data-do="share">Share the game</button>';
+
+/* ---------- your own logo files. They're matched to teams by name, shrunk, and kept on the device ---------- */
+const CLUBS = [...TEAMS.map(t => ({ lg: 'NHL', name: t.city, nick: t.name, abbr: t.abbr })), ...TEAMS.map(t => ({ lg: 'AHL', name: t.farm.name, nick: t.farm.nick, abbr: t.farm.abbr })), ...JUNIORS.map(j => ({ lg: j.lg, name: j.name, nick: j.nick, abbr: j.abbr }))].map(c => ({ ...c, key: slug(c.name + ' ' + c.nick) }));
+const shelf = (mode, f) => new Promise((ok, no) => {
+  const q = indexedDB.open('shift-work-logos', 1); q.onupgradeneeded = () => q.result.createObjectStore('logos'); q.onerror = () => no(q.error);
+  q.onsuccess = () => { const db = q.result, t = db.transaction('logos', mode), r = f(t.objectStore('logos')); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; };
+});
+async function fetchLogos() { try { const [keys, pics] = await Promise.all([shelf('readonly', s => s.getAllKeys()), shelf('readonly', s => s.getAll())]); keys.forEach((k, i) => { LOGO[k] = pics[i]; }); if (keys.length) render(); } catch { /* no storage here: the plain badges will do */ } }
+/* a nickname counts for most, then the place, then the letters. Two teams level means that it can't tell, so it asks */
+function whose(file) {
+  const has = slug(file.replace(/\.\w+$/, '').replace(/([a-z])([A-Z])/g, '$1 $2')).split('-'), all = x => { const w = slug(x).split('-'); return w.every(y => has.includes(y)) ? w.length : 0; }, lg = has.includes('lhjmq') ? 'QMJHL' : ['NHL', 'AHL', 'OHL', 'WHL', 'QMJHL', 'NCAA'].find(l => has.includes(l.toLowerCase()));
+  const l = CLUBS.map(c => { const n = all(c.nick), p = all(c.name), hit = (n && 10 + n) + (p && 5 + p) + (all(c.abbr) && 3); return [hit && hit + (c.lg === lg ? 4 : 0) + ({ NHL: .5, AHL: .2 }[c.lg] || 0), c]; }).sort((a, b) => b[0] - a[0]);
+  return l[0][0] > l[1][0] ? l[0][1] : null;
+}
+const shrink = file => new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const i = new Image(); i.onerror = no; i.onload = () => { const c = document.createElement('canvas'), z = 192, a = i.naturalWidth || z, b = i.naturalHeight || z, k = z / Math.max(a, b); c.width = c.height = z; c.getContext('2d').drawImage(i, (z - a * k) / 2, (z - b * k) / 2, a * k, b * k); ok(c.toDataURL('image/png')); }; i.src = r.result; }; r.readAsDataURL(file); });
+async function addLogos(files) {
+  let n = 0, bad = 0; UI.lost = UI.lost || [];
+  for (const f of files) { try { const pic = await shrink(f), c = whose(f.name); if (c) { await giveLogo(c.key, pic); n++; } else UI.lost.push({ name: f.name, pic }); } catch { bad++; } }
+  UI.added = [n ? `Added ${plur(n, 'logo')}.` : '', bad ? `${plur(bad, 'file')} couldn’t be opened.` : '', UI.lost.length ? 'I couldn’t tell whose these are:' : ''].filter(Boolean).join(' '); showLogos();
+}
+async function giveLogo(key, pic) { LOGO[key] = pic; try { await shelf('readwrite', s => s.put(pic, key)); } catch { /* it'll last until the page closes */ } }
+function showLogos() { UI.open.logos = true; const d = qs('[data-row=logos]'); if (d) d.outerHTML = logoRow(); }
+function logoRow() {
+  const n = Object.keys(LOGO).length, lost = UI.lost || [], pickTeam = i => `<select data-lost="${i}" aria-label="Whose logo is ${esc(lost[i].name)}?"><option value="">Pick a team</option>${['NHL', 'AHL', 'OHL', 'WHL', 'QMJHL', 'NCAA'].map(l => `<optgroup label="${l}">${CLUBS.filter(c => c.lg === l).sort((a, b) => a.key < b.key ? -1 : 1).map(c => `<option value="${c.key}">${esc(c.name)} ${esc(c.nick)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  return row('logos', 'Team logos', n ? `${n} of yours` : 'Plain badges', `<p>Every team’s got a plain badge in its own colours. If you’ve got logo files of your own, add them here and you’ll see those instead. Pick as many as you like at once.</p><p class="note">It goes by the file names, so “toronto-maple-leafs.png” is perfect. They stay on this device.</p>
+  <label class="btn quiet pickfile"><input type="file" id="logos" accept="image/*" multiple>Add logo files</label>${UI.added ? `<p class="added" role="status">${UI.added}</p>` : ''}${lost.map((x, i) => `<div class="lost"><img src="${x.pic}" width="44" height="44" alt=""><span>${esc(x.name)}</span>${pickTeam(i)}</div>`).join('')}${n ? '<button class="link" type="button" data-do="nologos">Go back to plain badges</button>' : ''}`);
+}
 
 /* ============================================================
    THE TOP OF THE GAME
@@ -86,7 +115,7 @@ function strip(grow) {
   <div class="where"><div class="wrap"><span>${iceWords(leg)}</span>${next ? `<span class="next">${next[1]} in ${Math.max(1, Math.ceil((next[0] - leg) * 1.78))} feet</span>` : ''}</div></div>`;
 }
 function hud(when) {
-  const p = G.p, J = G.jr && JUNIORS[G.jr.id], big = !inJuniors() && G.team != null, club = big ? (G.step === 'mid' && G.tier === 6 ? `${TEAMS[G.team].farm}, on the farm` : full(G.team)) : J ? `${J.name} ${J.nick}` : '';
+  const p = G.p, J = G.jr && JUNIORS[G.jr.id], big = !inJuniors() && G.team != null, club = big ? (onTheFarm() ? `${farmFull(G.team)}, on the farm` : full(G.team)) : J ? `${J.name} ${J.nick}` : '';
   return `<header class="hud"><div class="wrap"><div class="who">${snap(side(), G.step === 'mid' && G.face.eye ? { eye: 1 } : {})}<div><h1 id="top" tabindex="-1">${esc(p.name)}</h1>${club ? `<p>${club}</p>` : ''}<p>${P().name === 'Attacking defence' || P().name === 'Shutdown defence' ? 'Defence' : P().name}, ${p.age}, ${when}</p></div><div class="rate"><b>${Math.round(ovr())}</b>Rating</div></div>
   ${G.step === 'offer' ? '' : stats([[G.bank < 0 ? 'Owed' : 'Saved', brief(Math.abs(G.bank))], ['Coach', Math.round(G.coach)], ['Team', Math.round(G.room)], ['Family', Math.round(G.fam)], ['Wear', Math.round(G.mil), G.mil > 55]])}</div></header>${strip()}`;
 }
@@ -123,8 +152,8 @@ function decideScreen() {
   return `${hud(when)}<main class="wrap cols"><div class="main">${s === 'mid' ? halfway() : ''}${newsHTML()}${cardsHTML()}${trains && !left() && !ends ? planHTML() : ''}</div><aside class="side">${sideHTML()}</aside></main>${left() ? '' : goBar()}`;
 }
 function halfway() {
-  const S = G.S, farm = G.tier === 6, r = farm ? S.fres : S.res, x = { res: r }; tally(x); const T = TEAMS[G.team], big = S.gp ? `${plur(S.gp, 'game')}: ${shortStat(S.st)}` : '', small = S.gpF ? `${plur(S.gpF, 'game')} for ${T.farm}: ${shortStat(S.stF)}` : '';
-  const words = S.jr ? `You’ve played ${big}.` : farm ? (small ? `You’ve played ${small}.` : 'You haven’t played yet.') : G.tier === 5 && small ? `You’ve been up and down. That’s ${big} in ${T.city}, and ${small}.` : big ? `You’ve played ${big}.` : 'You haven’t played yet.';
+  const S = G.S, farm = G.tier === 6, r = farm ? S.fres : S.res, x = { res: r }; tally(x); const T = TEAMS[G.team], big = S.gp ? `${plur(S.gp, 'game')}: ${shortStat(S.st)}` : '', small = S.gpF ? `${plur(S.gpF, 'game')} for ${farmShort(G.team)}` : '';
+  const words = S.jr ? `You’ve played ${big}.` : farm ? (small ? `You’ve played ${small}: ${shortStat(S.stF)}.` : 'You haven’t played yet.') : G.tier === 5 && small ? `You’ve been up and down. That’s ${plur(S.gp, 'game')} for the ${T.name}${S.gp ? ` (${shortStat(S.st)})` : ''}, and ${small} (${shortStat(S.stF)}).` : big ? `You’ve played ${big}.` : 'You haven’t played yet.';
   return `<section class="half"><h2>${rec(x)}</h2>${bars(r)}<p>${words} ${S.note.map(esc).join(' ')}</p></section>`;
 }
 
@@ -132,25 +161,26 @@ function halfway() {
 function ratings(ch) {
   return `<ul class="att">${P().at.map(([k, l]) => { const v = Math.round(G.p.at[k]), d = ch ? ch[k] || 0 : 0; return `<li>${l}<i style="--v:${v}%"></i><b>${v}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d ? (d > 0 ? '+' : '−') + Math.abs(d) : ''}</em></li>`; }).join('')}</ul>`;
 }
-const RANK = [/^Kettle/, /^Playoff MVP/, /^Most valuable/, /^(Defence|Goalie|Defensive)/, /^First-team/, /^Olympic gold/, /^All-Star/, /^Rookie/, /^(Led|Top)/, /^Olympic/, /^Fan/, /^Comeback/, /^Most gent/, /^World Junior/, /^Thermos/, /^Junior/];
+const RANK = [/^Kettle/, /^Playoff MVP/, /^Most valuable/, /^(Defence|Goalie|Defensive)/, /^First-team/, /^Olympic gold/, /^All-Star/, /^Rookie/, /^(Led|Top)/, /^Olympic/, /^Fan/, /^Comeback/, /^Most gent/, /^World Junior/, /^(Thermos|Flask)/, /^(Junior|College|All-American)/];
 const rankOf = a => { const i = RANK.findIndex(r => r.test(a)); return i < 0 ? 99 : i; };
 const trophies = () => Object.entries(G.aw).sort((a, b) => rankOf(a[0]) - rankOf(b[0]));
 const trophyHTML = () => { const t = trophies(); return t.length ? `<ul class="tro">${t.map(([a, n]) => `<li>${medal(medalFor(a))}<span>${a}</span>${n > 1 ? `<b>×${n}</b>` : ''}</li>`).join('')}</ul>` : ''; };
 const list = l => `<dl class="sums">${l.map(([k, v]) => `<div${k === 'Saved' ? ' class="tot"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const finList = f => list(f.filter(x => Math.abs(x[1]) > .0004).map(([k, v]) => [k, money(v)]));
 function historyHTML() {
-  return `<table><thead><tr><th>Season</th><th>Team</th><th>Record</th><th>You</th><th>Grade</th></tr></thead><tbody>${[...G.hist].reverse().map(h => `<tr><td class="nw">${season(h.yr)}</td><td><span class="tm">${h.lvl === 'P' ? crest(h.t, 22) + (h.farm ? 'Farm' : TEAMS[h.t].abbr) : shield(h.t, 22)}</span></td><td class="nw">${rec(h)}</td><td>${h.farm ? shortStat(h.stF) : h.gp ? shortStat(h.st) : h.role}</td><td>${h.gr || '–'}</td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>Season</th><th>Team</th><th>Record</th><th>You</th><th>Grade</th></tr></thead><tbody>${[...G.hist].reverse().map(h => `<tr><td class="nw">${season(h.yr)}</td><td><span class="tm">${h.lvl === 'P' ? (h.farm ? farmCrest(h.t, 22) + 'Farm' : crest(h.t, 22) + TEAMS[h.t].abbr) : shield(h.t, 22) + JUNIORS[h.t].abbr}</span></td><td class="nw">${rec(h)}</td><td>${h.farm ? shortStat(h.stF) : h.gp ? shortStat(h.st) : h.role}</td><td>${h.gr || '–'}</td></tr>`).join('')}</tbody></table>`;
 }
 const trophyRow = () => { const t = trophies(); return t.length ? row('trophies', 'Trophies', t.reduce((s, x) => s + x[1], 0), trophyHTML()) : ''; };
 const seasonsRow = () => G.hist.length ? row('seasons', 'Every season', G.hist.length, historyHTML()) : '';
 const TEETH = n => n === 28 ? 'They’re all your own. The team’s taken a photo, for later.' : n > 25 ? 'You can still eat an apple, if you go in from the side.' : n > 21 ? 'You’ve started ordering the soup.' : n > 16 ? 'You whistle when you say “assist”.' : 'You’ve got a favourite tooth now.';
 const teethRow = () => row('teeth', 'Teeth', `${teethLeft()} of 28`, smile(G.gaps) + `<p class="note">${TEETH(teethLeft())}</p>`);
+const SUPPER = 'None, but supper’s included';
 function sideHTML() {
   const h = lastSeason(), c = G.con, isPro = !inJuniors() && c, gone = G.cards.some(x => ['cut', 'quiet'].includes(x.k) && !x.done), out = [];
   out.push(row('ratings', 'Ratings', Math.round(ovr()), ratings(h && !['offer', 'combine'].includes(G.step) ? h.ch : null)));
   if (G.step !== 'offer') out.push(teethRow());
   if (isPro && ['summer', 'mid'].includes(G.step)) out.push(row('contract', 'Contract', gone || c.left <= 0 ? 'None' : `${yrsOf(c.left)}, ${money(c.aav)}`, agentHTML()));
-  if (G.step !== 'offer') out.push(row('money', 'Money', `${money(Math.abs(G.bank))} ${G.bank < 0 ? 'owed' : 'saved'}`, list([['Fans', count(G.fame)], ...(inJuniors() && G.jr ? [['Allowance', `$${G.jr.wk} a week`]] : []), ...(G.fund > .01 ? [['In the binder', money(G.fund)]] : [])]) + (h && h.fin && G.step === 'summer' ? `<h3>Last season</h3>${finList(h.fin)}` : '')));
+  if (G.step !== 'offer') out.push(row('money', 'Money', `${money(Math.abs(G.bank))} ${G.bank < 0 ? 'owed' : 'saved'}`, list([['Fans', count(G.fame)], ...(inJuniors() && G.jr ? [['Allowance', isCol(G.jr) ? SUPPER : `$${G.jr.wk} a week`]] : []), ...(G.fund > .01 ? [['In the binder', money(G.fund)]] : [])]) + (h && h.fin && G.step === 'summer' ? `<h3>Last season</h3>${finList(h.fin)}` : '')));
   return out.join('') + trophyRow() + seasonsRow() + '<p class="foot"><button class="link" data-do="home">Title screen</button><span>Saved automatically</span></p>';
 }
 function agentHTML() {
@@ -179,19 +209,19 @@ function finalScreen() {
 const paper = () => `<div class="paper" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--d:${(i * 53) % 90 / 30}s;--t:${2.6 + (i * 29) % 20 / 10}s;--r:${(i * 71) % 360}deg;background:${['var(--on1)', 'var(--c2)', '#ffd84d'][i % 3]}"></i>`).join('')}</div>`;
 function gamesLine(h) {
   if (h.lvl === 'J') return h.gp ? `You played ${plur(h.gp, 'game')}, ${h.tier === 5 ? 'in and out of the team' : kind() === 'G' ? `as the ${h.role.toLowerCase()}` : `on the ${h.role.toLowerCase()}`}.` : 'You didn’t play.';
-  const T = TEAMS[h.t], up = h.gp ? `${plur(h.gp, 'game')} in ${T.city}` : '', dn = h.gpF ? `${plur(h.gpF, 'game')} in ${T.farm}` : '';
+  const up = h.gp ? `${plur(h.gp, 'game')} for the ${TEAMS[h.t].name}` : '', dn = h.gpF ? `${plur(h.gpF, 'game')} for ${farmShort(h.t)}` : '';
   if (h.farm) return `You played ${dn}${up ? `, and ${up}` : ''}.`;
   if (!up) return 'You didn’t play a game.';
   if (h.tier === 5) return dn ? `You played ${up}, and ${dn}.` : `You played ${plur(h.gp, 'game')}. You watched a lot of the others in a suit.`;
   return isG() ? `You played ${plur(h.gp, 'game')} as the ${h.role.toLowerCase()}.` : `You played ${plur(h.gp, 'game')}, mostly on the ${h.role.toLowerCase()}.`;
 }
 function reportScreen() {
-  const h = lastSeason(), pr = h.lvl === 'P', t = side(h), won = h.aw.includes(TITLE + ' champion'), s = h.farm ? h.stF : h.st, hl = headline(s), dv = pr && !h.farm && G.S.oth ? divTable(h.t) : null;
-  const name = h.farm ? `${TEAMS[h.t].farm}, on the farm` : pr ? full(h.t) : `${t.name} ${t.nick}`, place = h.farm ? `with ${full(h.t)}` : pr ? `${nth(h.place)} in the ${divName(h.t)}` : 'juniors', best = [...h.aw].sort((a, b) => rankOf(a) - rankOf(b)), grew = (h.yd * 1.78).toFixed(0);
-  return `<header class="rep"><div class="wrap"><div class="top">${pr ? crest(h.t, 58, 'stick') : shield(h.t, 58, 'stick')}<div><h1 id="top" tabindex="-1">${name}</h1><p>${ssn(h.yr)}, ${place}</p></div>${h.gr ? `<span class="stamp"><span class="vh">Your grade: </span>${h.gr}</span>` : ''}</div>
+  const h = lastSeason(), pr = h.lvl === 'P', t = side(h), won = h.aw.includes(TITLE + ' champion'), s = h.farm ? h.stF : h.st, hl = headline(s), dv = pr && !h.farm && G.S.oth ? divTable(h.t) : null, spot = dv ? dv.indexOf(h.t) + 1 : h.place;
+  const name = pr && !h.farm ? full(h.t) : `${t.name} ${t.nick}`, place = h.farm ? `farm team of the ${full(h.t)}` : pr ? `${nth(spot)} in the ${divName(h.t)}` : t.col ? 'college' : 'juniors', best = [...h.aw].sort((a, b) => rankOf(a) - rankOf(b)), grew = (h.yd * 1.78).toFixed(0);
+  return `<header class="rep"><div class="wrap"><div class="top">${(pr ? h.farm ? farmCrest : crest : shield)(h.t, 58, 'stick')}<div><h1 id="top" tabindex="-1">${name}</h1><p>${ssn(h.yr)}, ${place}</p></div>${h.gr ? `<span class="stamp"><span class="vh">Your grade: </span>${h.gr}</span>` : ''}</div>
   ${won ? `<div class="champ"><div><p class="rec">Kettle!</p><p class="end">You went ${rec(h)}, and then you won the lot.</p></div>${kettle(190)}</div>${paper()}` : `<p class="rec">${rec(h)}</p><p class="end">${h.end}</p>`}
   ${bars(h.res)}
-  ${pr && h.po.length ? `<ul class="po">${h.po.map((g, i) => `<li style="--i:${i}"><span>${g.r}</span><b>${g.won ? 'Beat' : 'Lost to'} ${TEAMS[g.o].city}</b><b>${g.us}–${g.them}</b></li>`).join('')}</ul>` : ''}</div></header>
+  ${pr && h.po.length ? `<ul class="po">${h.po.map((g, i) => `<li style="--i:${i}"><span>${g.r}</span><b>${g.won ? 'Beat' : 'Lost to'} ${TEAMS[g.o].short}</b><b>${g.us}–${g.them}</b></li>`).join('')}</ul>` : ''}</div></header>
   ${strip(true)}
   <main class="wrap cols"><div class="main">
   ${h.moment ? said('Overtime, game seven', h.moment.pick, h.moment.r) : ''}
@@ -200,8 +230,8 @@ function reportScreen() {
   ${best.length ? `<p class="hon">${medal(medalFor(best[0]))}<span>${best.join(', ')}</span></p>` : ''}
   ${newsHTML()}
   </div><aside class="side">${row('ratings', 'Rating', h.o0 === h.o1 ? h.o1 : `${h.o0} to ${h.o1}`, ratings(h.ch))}${teethRow()}
-  ${dv ? row('division', divName(h.t), nth(h.place), `<table><tbody>${dv.map(x => `<tr${x === h.t ? ' class="us"' : ''}><td><span class="tm">${crest(x, 24)}${TEAMS[x].city}</span></td><td class="nw">${recOf(x).join('–')}</td><td>${ptsOf(x)}</td></tr>`).join('')}</tbody></table>${won ? '' : `<p class="note">${full(h.champ)} won the ${TITLE}.</p>`}`) : ''}
-  ${row('money', 'Money', `${money(Math.abs(h.net))} ${h.net < 0 ? 'lost' : 'saved'}`, h.fin ? finList(h.fin) : list([['Allowance', money(h.pay)], ['Saved', money(h.net)]]))}</aside></main>
+  ${dv ? row('division', divName(h.t), nth(spot), `<table><tbody>${dv.map(x => `<tr${x === h.t ? ' class="us"' : ''}><td><span class="tm">${crest(x, 24)}${TEAMS[x].short}</span></td><td class="nw">${recOf(x).join('–')}</td><td>${ptsOf(x)}</td></tr>`).join('')}</tbody></table>${won ? '' : `<p class="note">The ${full(h.champ)} won the ${TITLE}.</p>`}`) : ''}
+  ${row('money', 'Money', `${money(Math.abs(h.net))} ${h.net < 0 ? 'lost' : 'saved'}`, h.fin ? finList(h.fin) : list(t.col ? [['Allowance', SUPPER]] : [['Allowance', money(h.pay)], ['Saved', money(h.net)]]))}</aside></main>
   <div class="go"><div class="wrap"><button class="btn" id="go" data-do="next">On to summer ${h.yr + 1}</button></div></div>`;
 }
 
@@ -285,7 +315,7 @@ function cardWords() {
 async function drawCard() {
   const cv = qs('#card'); if (!cv) return; const x = cv.getContext('2d'), W = 840, H = 1200, ps = proSeasons(), T = ps.length ? TEAMS[mainTeam()] : side(), c2 = second(T.c1, T.c2), o1 = on(T.c1);
   try { await Promise.all([document.fonts.load('90px "Bowlby One"'), document.fonts.load('700 30px "Work Sans"'), document.fonts.load('500 30px "Work Sans"')]); } catch { /* use the fallbacks */ }
-  const img = svg => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
+  const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }), img = svg => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')));
   const NUM = '"Bowlby One",Impact,sans-serif', TXT = '"Work Sans",Arial,sans-serif', fit = (t, f, max, font) => { do { x.font = font(f); f -= 2; } while (x.measureText(t).width > max && f > 12); };
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = T.c1; x.fillRect(26, 26, 788, 696);
   x.fillStyle = o1; x.textAlign = 'left'; fit(G.p.name, 62, 600, f => `${f}px ${NUM}`); x.fillText(G.p.name, 56, 116); x.font = `600 26px ${TXT}`; x.fillText(`${P().name}, ${spanOf()}`, 58, 158);
@@ -297,7 +327,7 @@ async function drawCard() {
   };
   await pic({ age: 16, gaps: isE() ? [6] : [], c1: first.c1, c2: first.c2 }, 56, 196, `${G.hist[0] ? G.hist[0].yr : G.yr}, ${isE() ? 27 : 28} teeth`);
   await pic({ age: G.p.age, gaps: G.gaps, scars: G.face.scars, nose: G.face.nose, beard: G.p.look % 3 === 0 ? 2 : G.p.age > 33 ? 1 : 0, c1: last.c1, c2: last.c2 }, 428, 196, `${G.hist.length ? lastSeason().yr + 1 : G.yr}, ${teethLeft()} teeth`);
-  const teams = [...new Set(ps.map(h => h.t))].slice(0, 9); let hx = 56; for (const t of teams) { const im = await img(crest(t, 132, 'stick').replace(/class="crest"/, '')); if (im) x.drawImage(im, hx, 664, 46, 46); hx += 56; }
+  const teams = [...new Set(ps.map(h => h.t))].slice(0, 9); let hx = 56; for (const t of teams) { const own = LOGO[slug(full(t))], im = await (own ? load(own) : img(crest(t, 132, 'stick').replace(/class="crest"/, '').replace('<text ', '<text font-weight="900" '))); if (own) { x.fillStyle = '#fff'; x.beginPath(); x.roundRect ? x.roundRect(hx, 664, 46, 46, 10) : x.rect(hx, 664, 46, 46); x.fill(); } if (im) own ? x.drawImage(im, hx + 3, 667, 40, 40) : x.drawImage(im, hx, 664, 46, 46); hx += 56; }
   const st_ = headline(careerTot()); st_.forEach((s, i) => { const cx = 26 + 788 / 4 * (i + .5); x.textAlign = 'center'; x.fillStyle = INK; fit(s[0], 50, 176, f => `700 ${f}px ${TXT}`); x.fillText(s[0], cx, 800); x.font = `500 21px ${TXT}`; x.fillStyle = '#54646f'; x.fillText(s[1], cx, 832); });
   x.fillStyle = '#dfe7eb'; x.fillRect(56, 860, 728, 2);
   x.textAlign = 'left'; x.fillStyle = INK; const tr = trophies().slice(0, 6).map(([a, n]) => (n > 1 ? `${n} × ` : '') + a); if (tr.length < 6) tr.push(careerWords()); if (tr.length < 6) tr.push(`${money(G.earn)} earned`);
@@ -352,8 +382,8 @@ function look(i) {
 /* and don't let the button sit on top of the choice */
 function clear() { const o = qs('.opt[aria-pressed=true]'), g = qs('.go'); if (!o || !g) return; const d = o.getBoundingClientRect().bottom + 12 - g.getBoundingClientRect().top; if (d > 0) scrollBy({ top: d, behavior: calm() ? 'auto' : 'smooth' }); }
 function keep() { if (G) store.set(SAVE, G); }
-/* careers saved before a story was taken out of the game should still open */
-function mend(s) { s.cards = (s.cards || []).filter(c => c.k !== 'ev' || CARD[c.id]); s.due = (s.due || []).filter(d => CARD[d[0]]); return s; }
+/* careers saved before the teams were real, or before a story was taken out of the game, should still open. The first kind get a copy kept, just in case */
+function mend(s) { if (!(s.v > 1)) { store.set(SAVE + '-before', s); renamed(s); } s.cards = (s.cards || []).filter(c => c.k !== 'ev' || CARD[c.id]); s.due = (s.due || []).filter(d => CARD[d[0]]); return s; }
 function remember() {
   if (G.fl.kept) return; G.fl.kept = 1;
   const l = store.get(PAST) || []; l.unshift({ name: G.p.name, pos: G.p.pos, yrs: proSeasons().length, leg: Math.round(G.leg * 10) / 10, in: G.hall.in, rings: G.rings, teeth: teethLeft() }); store.set(PAST, l.slice(0, 20));
@@ -378,6 +408,7 @@ const DO = {
   reopen(b) { UI.at = +b.dataset.c; render(); look(UI.at); },
   answer() { UI.told = true; render(true); },
   skip() { called(); },
+  async nologos() { for (const k in LOGO) delete LOGO[k]; UI.lost = []; UI.added = ''; try { await shelf('readwrite', s => s.clear()); } catch { /* nothing kept */ } showLogos(); },
   ask(b) { UI.ask = b.dataset.v || null; qs('.agent').outerHTML = agentHTML(); const f = qs('.agent button'); if (f) f.focus(); },
   quit() { go(() => { G.fl.quit = 'chose'; retire('chose'); }); },
   trade() { go(() => { const r = askTrade(); if (r) G.news.push({ t: 'You asked for a trade', c: '', r }); }); },
@@ -404,6 +435,8 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'logos' && t.files.length) { UI.added = 'Having a look…'; addLogos([...t.files]); showLogos(); return; }
+  if (t.dataset.lost != null && t.value) { const [x] = UI.lost.splice(+t.dataset.lost, 1); giveLogo(t.value, x.pic); UI.added = UI.lost.length ? 'Got it. Who are these?' : 'Got it.'; showLogos(); return; }
   if (t.name === 'pos') { UI.f.pos = t.value; qs('#blurb').textContent = POS[t.value].blurb; qs('#hero').innerHTML = heroArt(); qs('.lead').textContent = `One hockey career, from the junior bus to the Hall of Fame call. You start with ${t.value === 'E' ? 27 : 28} teeth.`; }
   if (t.name === 'plan') { G.plan = +t.value; keep(); qs('#planwords').textContent = PLAN.find(p => p[0] === G.plan)[2]; }
 });
@@ -419,3 +452,4 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ G, UI: { screen: UI.screen, f: UI.f, told: UI.told } }));
 const boot = d => { if (d && d.G && d.G.p) { G = mend(d.G); Object.assign(UI, d.UI || {}); } render(); };
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+fetchLogos();

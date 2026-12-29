@@ -74,6 +74,9 @@ small{font-size:14.5px;color:var(--mute)}svg{display:block}
 .blurb{margin-top:10px;font-size:15.5px;color:var(--mute);min-height:2.9em}
 .past{margin-top:30px}.past h2{font-size:18px;margin-bottom:6px}.past li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;font-size:15.5px}.past li>span:last-child{flex:none;color:var(--mute)}.past b{display:block;font-weight:600}.past small{display:block}
 .start .row{margin-top:26px}.words{display:grid;gap:12px;font-size:15.5px}.words dt{font-weight:600}.words dd{color:var(--mute)}
+.start .row summary:has(b)::after{margin-left:2px}.start .row+.row{margin-top:0;border-top:0}
+[data-row=logos] p+p{margin-top:8px}.pickfile{position:relative;margin:12px 0 4px;overflow:hidden;cursor:pointer}.pickfile input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}.pickfile:has(:focus-visible){outline:3px solid #2f7bff;outline-offset:2px}.added{margin-top:12px;font-weight:600}
+.lost{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:14px}.lost img{grid-row:span 2;border-radius:10px;background:#fff}.lost span{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lost select{width:100%;height:44px;border:0;border-radius:12px;background:var(--soft);color:inherit;font:inherit;padding:0 10px}
 .fine{margin-top:18px;font-size:13.5px;color:var(--mute)}
 @media (min-width:860px) and (min-aspect-ratio:1/1){.start{grid-template:1fr/minmax(0,1fr) minmax(430px,.86fr);height:100vh;flex:none;overflow:hidden}.stage{height:100vh;align-content:center;gap:34px}.stage h1{font-size:clamp(60px,7vw,108px)}.hcard{width:min(330px,40vh)}.plate b{font-size:23px}.plate span{font-size:34px}.form{overflow:auto;height:100vh}.form>.wrap{padding-block:44px 28px;flex:1 0 auto}}
 
@@ -175,70 +178,127 @@ table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.3}th{te
 <script>
 {
 /* ============================================================
-   DATA: teams, juniors, positions, money, names
-   Every team, coach and trophy here is invented.
+   DATA: teams, juniors, colleges, positions, money, names
+   The teams are real, as they stood for 2026–27, plus Chilliwack, who start the same fall the game does. The players, coaches and trophies are invented.
    ============================================================ */
 
-const CONFS = ['East', 'West'];
-const DIVS = ['Snowbelt', 'Seaboard', 'Prairie', 'Far West'];
+const DIVS = ['Atlantic', 'Metropolitan', 'Central', 'Pacific'];
 
-/* city, nickname, code, main colour, second colour, local tax on top of federal (rough), market size 1-5, crest, farm town */
-const TEAMS = [
-  // Snowbelt
-  ['Halifax', 'Donairs', 'HFX', '#7A2E1D', '#F7E3B5', .18, 2, 'donair', 'Moncton'],
-  ['Quebec City', 'Toboggans', 'QUE', '#1F4E9E', '#FFFFFF', .17, 3, 'toboggan', 'Trois-Rivières'],
-  ['Montreal', 'Cones', 'MTL', '#D1480A', '#FFFFFF', .17, 5, 'cone', 'Sherbrooke'],
-  ['Ottawa', 'Backbenchers', 'OTT', '#2F4A3C', '#D8C79A', .17, 3, 'bench', 'Belleville'],
-  ['Toronto', 'Raccoons', 'TOR', '#3A3F47', '#D3DAE1', .17, 5, 'raccoon', 'Peterborough'],
-  ['Hamilton', 'Smokestacks', 'HAM', '#F2B705', '#1B1B1D', .17, 2, 'stacks', 'Brantford'],
-  ['Buffalo', 'Lake Effect', 'BUF', '#0E3A6E', '#FFC20E', .11, 3, 'snow', 'Rochester'],
-  ['Boston', 'Chowder', 'BOS', '#23425F', '#F6EBD3', .09, 4, 'bowl', 'Portland, Maine'],
-  // Seaboard
-  ['New York', 'Pigeons', 'NYP', '#56677A', '#F3E4F7', .11, 5, 'pigeon', 'Bridgeport'],
-  ['New Jersey', 'Turnpikes', 'NJT', '#136F3A', '#FFFFFF', .1, 3, 'sign', 'Trenton'],
-  ['Philadelphia', 'Grudge', 'PHI', '#C1272D', '#141414', .07, 4, 'grudge', 'Allentown'],
-  ['Pittsburgh', 'Bridges', 'PIT', '#111317', '#FFC72C', .04, 3, 'bridge', 'Erie'],
-  ['Washington', 'Lobbyists', 'WSH', '#2B2D55', '#CFCFE6', .1, 4, 'briefcase', 'Norfolk'],
-  ['Raleigh', 'Possums', 'RAL', '#6B5E70', '#F9D3DA', .045, 2, 'possum', 'Greensboro'],
-  ['Tampa', 'Manatees', 'TAM', '#2F6E7E', '#F4F1E4', 0, 3, 'manatee', 'Orlando'],
-  ['Miami', 'Iguanas', 'MIA', '#5FA82C', '#12343B', 0, 3, 'iguana', 'Savannah'],
-  // Prairie
-  ['Winnipeg', 'Windchill', 'WPG', '#1B3A5C', '#A9DDF3', .14, 2, 'wind', 'Thunder Bay'],
-  ['Saskatoon', 'Elevators', 'SKN', '#A85A17', '#FFF3D6', .11, 1, 'elevator', 'Regina'],
-  ['Minnesota', 'Mittens', 'MIN', '#7B1E3B', '#F6D8DF', .098, 3, 'mitten', 'Duluth'],
-  ['Chicago', 'Deep Dish', 'CHI', '#9E1B1B', '#FFD166', .05, 5, 'slice', 'Peoria'],
-  ['Detroit', 'Spark Plugs', 'DET', '#1557C0', '#FFE14D', .045, 4, 'spark', 'Grand Rapids'],
-  ['Milwaukee', 'Bubblers', 'MIL', '#2AA5C9', '#0B2E3A', .077, 2, 'bubbler', 'Green Bay'],
-  ['Nashville', 'Rhinestones', 'NSH', '#B5145F', '#FFE8F3', 0, 3, 'gem', 'Chattanooga'],
-  ['Dallas', 'Big Hats', 'DAL', '#4A2F1B', '#F2E2C4', 0, 4, 'hat', 'Tulsa'],
-  // Far West
-  ['Calgary', 'Flapjacks', 'CGY', '#C98A1B', '#3B1F0B', .12, 3, 'flapjack', 'Lethbridge'],
-  ['Edmonton', 'Block Heaters', 'EDM', '#14213D', '#FF8A2A', .12, 3, 'plug', 'Red Deer'],
-  ['Vancouver', 'Umbrellas', 'VAN', '#0B5D57', '#CFEFE7', .17, 4, 'umbrella', 'Abbotsford'],
-  ['Seattle', 'Drip', 'SEA', '#3D2B23', '#9FD3C7', .099, 3, 'drip', 'Boise'],
-  ['Denver', 'Nosebleeds', 'DEN', '#6C3FA0', '#F9CBD2', .044, 3, 'nose', 'Colorado Springs'],
-  ['Las Vegas', 'Neon', 'LVN', '#16121F', '#39F2C0', 0, 4, 'neon', 'Reno'],
-  ['Los Angeles', 'Extras', 'LAE', '#C9A227', '#1A1A1A', .133, 4, 'clapper', 'Bakersfield'],
-  ['Arizona', 'Mirage', 'ARI', '#D98E5F', '#3A1D12', .025, 1, 'mirage', 'Tucson'],
-].map((t, i) => ({ id: i, city: t[0], name: t[1], abbr: t[2], c1: t[3], c2: t[4], tax: t[5], mkt: t[6], icon: t[7], farm: t[8], conf: i >> 4, dv: i >> 3 }));
+/* number, city, nickname, letters, main colour, second colour, local tax on top of federal (rough), market size 1-5,
+   the farm team: [name, nickname, letters, two colours, how you get up to the big club when they call: 0 it's just down the road, 1 you drive, 2 you fly],
+   and anything the name doesn't tell you: at (the town they play in), town (the farm team's), short (for tables), ca (Canada), mild and farmMild (it hardly ever snows).
+   Saved careers know a team by its number, so don't change those. */
+const TEAMS = [[
+  // Atlantic
+  [7, 'Boston', 'Bruins', 'BOS', '#111111', '#FFB81C', .09, 4, ['Providence', 'Bruins', 'PRO', '#111111', '#FFB81C', 1]],
+  [6, 'Buffalo', 'Sabres', 'BUF', '#003087', '#FFB81C', .11, 3, ['Rochester', 'Americans', 'ROC', '#0A3A82', '#C8102E', 1]],
+  [20, 'Detroit', 'Red Wings', 'DET', '#CE1126', '#FFFFFF', .045, 4, ['Grand Rapids', 'Griffins', 'GR', '#111111', '#CE1126', 1]],
+  [15, 'Florida', 'Panthers', 'FLA', '#C8102E', '#B9975B', 0, 3, ['Charlotte', 'Checkers', 'CLT', '#C8102E', '#111111', 2], { at: 'Fort Lauderdale', mild: 1, farmMild: 1 }],
+  [2, 'Montreal', 'Canadiens', 'MTL', '#AF1E2D', '#192168', .17, 5, ['Laval', 'Rocket', 'LAV', '#192168', '#AF1E2D', 0], { ca: 1 }],
+  [3, 'Ottawa', 'Senators', 'OTT', '#DA1A32', '#B79257', .17, 3, ['Belleville', 'Senators', 'BEL', '#DA1A32', '#111111', 1], { ca: 1 }],
+  [14, 'Tampa Bay', 'Lightning', 'TBL', '#002868', '#FFFFFF', 0, 3, ['Syracuse', 'Crunch', 'SYR', '#0B3C8C', '#A2AAAD', 2], { at: 'Tampa', mild: 1 }],
+  [4, 'Toronto', 'Maple Leafs', 'TOR', '#00205B', '#FFFFFF', .17, 5, ['Toronto', 'Marlies', 'TOR', '#00205B', '#FFFFFF', 0], { ca: 1 }],
+], [
+  // Metropolitan
+  [13, 'Carolina', 'Hurricanes', 'CAR', '#CE1126', '#111111', .04, 3, ['Chicago', 'Wolves', 'CHI', '#6F263D', '#B9975B', 2], { at: 'Raleigh', mild: 1 }],
+  [21, 'Columbus', 'Blue Jackets', 'CBJ', '#002654', '#CE1126', .05, 2, ['Cleveland', 'Monsters', 'CLE', '#005695', '#111111', 1]],
+  [9, 'New Jersey', 'Devils', 'NJD', '#CE1126', '#111111', .1, 3, ['Utica', 'Comets', 'UTC', '#111111', '#CE1126', 1], { at: 'Newark' }],
+  [5, 'New York', 'Islanders', 'NYI', '#00539B', '#F47D30', .11, 3, ['Hamilton', 'Hammers', 'HAM', '#00539B', '#F47D30', 1], { short: 'NY Islanders' }],
+  [8, 'New York', 'Rangers', 'NYR', '#0038A8', '#CE1126', .11, 5, ['Hartford', 'Wolf Pack', 'HFD', '#0B2265', '#CE1126', 1], { short: 'NY Rangers' }],
+  [10, 'Philadelphia', 'Flyers', 'PHI', '#F74902', '#111111', .07, 4, ['Lehigh Valley', 'Phantoms', 'LV', '#111111', '#F74902', 1], { town: 'Allentown' }],
+  [11, 'Pittsburgh', 'Penguins', 'PIT', '#FCB514', '#111111', .04, 3, ['Wilkes-Barre/Scranton', 'Penguins', 'WBS', '#111111', '#FCB514', 1], { town: 'Wilkes-Barre' }],
+  [12, 'Washington', 'Capitals', 'WSH', '#C8102E', '#041E42', .1, 4, ['Hershey', 'Bears', 'HER', '#4F2C1D', '#D2B887', 1]],
+], [
+  // Central
+  [19, 'Chicago', 'Blackhawks', 'CHI', '#CF0A2C', '#111111', .05, 5, ['Rockford', 'IceHogs', 'RFD', '#111111', '#CF0A2C', 1]],
+  [28, 'Colorado', 'Avalanche', 'COL', '#6F263D', '#236192', .044, 3, ['Colorado', 'Eagles', 'COL', '#041E42', '#A2AAAD', 1], { at: 'Denver', town: 'Loveland' }],
+  [23, 'Dallas', 'Stars', 'DAL', '#006847', '#8F8F8C', 0, 4, ['Texas', 'Stars', 'TEX', '#111111', '#006847', 1], { town: 'Cedar Park', mild: 1, farmMild: 1 }],
+  [18, 'Minnesota', 'Wild', 'MIN', '#154734', '#DDCBA4', .098, 3, ['Iowa', 'Wild', 'IA', '#154734', '#A6192E', 1], { at: 'St. Paul', town: 'Des Moines' }],
+  [22, 'Nashville', 'Predators', 'NSH', '#FFB81C', '#041E42', 0, 3, ['Milwaukee', 'Admirals', 'MIL', '#0C2340', '#8DB9CA', 1], { mild: 1 }],
+  [17, 'St. Louis', 'Blues', 'STL', '#002F87', '#FCB514', .055, 3, ['Springfield', 'Thunderbirds', 'SPR', '#005CB9', '#FFC425', 2]],
+  [31, 'Utah', 'Mammoth', 'UTA', '#6CACE4', '#010101', .045, 2, ['Tucson', 'Roadrunners', 'TUC', '#8C2633', '#E2D6B5', 2], { at: 'Salt Lake City', farmMild: 1 }],
+  [16, 'Winnipeg', 'Jets', 'WPG', '#041E42', '#AC162C', .14, 2, ['Manitoba', 'Moose', 'MB', '#004C97', '#8E9090', 0], { town: 'Winnipeg', ca: 1 }],
+], [
+  // Pacific
+  [1, 'Anaheim', 'Ducks', 'ANA', '#F47A38', '#111111', .133, 3, ['San Diego', 'Gulls', 'SD', '#0083BF', '#FF4C00', 1], { mild: 1, farmMild: 1 }],
+  [24, 'Calgary', 'Flames', 'CGY', '#D2001C', '#FAAF19', .12, 3, ['Calgary', 'Wranglers', 'CGY', '#C2273D', '#F3BD48', 0], { ca: 1 }],
+  [25, 'Edmonton', 'Oilers', 'EDM', '#00205B', '#FF4C00', .12, 3, ['Bakersfield', 'Condors', 'BAK', '#152342', '#DF4E10', 2], { ca: 1, farmMild: 1 }],
+  [30, 'Los Angeles', 'Kings', 'LAK', '#111111', '#A2AAAD', .133, 4, ['Ontario', 'Reign', 'ONT', '#111111', '#A2AAAD', 1], { town: 'Ontario, California', mild: 1, farmMild: 1 }],
+  [0, 'San Jose', 'Sharks', 'SJS', '#006D75', '#EA7200', .133, 3, ['San Jose', 'Barracuda', 'SJ', '#111111', '#006D75', 0], { mild: 1, farmMild: 1 }],
+  [27, 'Seattle', 'Kraken', 'SEA', '#001628', '#99D9D9', .099, 3, ['Coachella Valley', 'Firebirds', 'CV', '#C8102E', '#FF681D', 2], { town: 'Palm Desert', mild: 1, farmMild: 1 }],
+  [26, 'Vancouver', 'Canucks', 'VAN', '#00843D', '#00205B', .17, 4, ['Abbotsford', 'Canucks', 'ABB', '#00205B', '#00843D', 1], { ca: 1, mild: 1, farmMild: 1 }],
+  [29, 'Vegas', 'Golden Knights', 'VGK', '#B4975A', '#333F42', 0, 4, ['Henderson', 'Silver Knights', 'HSK', '#333F42', '#C0C6CA', 0], { at: 'Las Vegas', mild: 1, farmMild: 1 }],
+]].flatMap((d, dv) => d.map(([id, city, name, abbr, c1, c2, tax, mkt, f, x = {}]) => ({ id, city, name, abbr, c1, c2, tax, mkt, at: x.at || city, short: x.short || city, ca: x.ca || 0, mild: x.mild || 0, conf: dv >> 1, dv,
+  farm: { name: f[0], nick: f[1], abbr: f[2], c1: f[3], c2: f[4], trip: f[5], town: x.town || f[0], mild: x.farmMild || 0 } }))).sort((a, b) => a.id - b.id);
 
 const divName = t => DIVS[TEAMS[t].dv] + ' Division';
 const full = t => TEAMS[t].city + ' ' + TEAMS[t].name;
-const homeIsCanada = t => TEAMS[t].tax >= .11 && ![6, 8].includes(t);
+const farmFull = t => TEAMS[t].farm.name + ' ' + TEAMS[t].farm.nick;
+/* “the Marlies”, or “Providence” when the farm team has the big club's nickname */
+const farmShort = t => TEAMS[t].farm.nick === TEAMS[t].name ? TEAMS[t].farm.town : 'the ' + TEAMS[t].farm.nick;
+const homeIsCanada = t => !!TEAMS[t].ca;
 
-/* tier 2 = contender, 1 = decent, 0 = small town */
-const JUNIORS = [
-  ['Flin Flon', 'Flannels', 2, '#8C1C13', '#F4E9D8'], ['Medicine Hat', 'Haberdashers', 2, '#2C3E50', '#E8D5B5'], ['Moose Jaw', 'Molars', 2, '#0F6E84', '#FFFFFF'],
-  ['Sudbury', 'Nickels', 2, '#3F474F', '#E6EBEF'], ['Rimouski', 'Snowshoes', 2, '#123C69', '#F5E6CA'], ['Kamloops', 'Switchbacks', 2, '#7A4419', '#FBE9C6'],
-  ['Kitchener', 'Schnitzels', 2, '#B88A00', '#1D1A12'], ['Swift Current', 'Canoes', 2, '#1B6B4A', '#F6F0DC'],
-  ['Red Deer', 'Crossings', 1, '#A3231F', '#FFFFFF'], ['Thunder Bay', 'Sleeping Bags', 1, '#4B3F72', '#F1ECFA'], ['Sault Ste. Marie', 'Locks', 1, '#24566B', '#F2D388'],
-  ['Prince George', 'Long Drives', 1, '#2E5339', '#F4F1DE'], ['Brandon', 'Wheatsheaves', 1, '#C08A1E', '#2A1C06'], ['Owen Sound', 'Ferry Lineups', 1, '#1F5F8B', '#F4F9FC'],
-  ['Val-d’Or', 'Headlamps', 1, '#232323', '#FFD447'], ['Moncton', 'Tides', 1, '#355C7D', '#F8E9D6'],
-  ['Dryden', 'Blackflies', 0, '#2B2B2B', '#E3E3E3'], ['Kapuskasing', 'Parkas', 0, '#C4501B', '#FFF4E6'], ['Cape Breton', 'Causeways', 0, '#5A6B4C', '#F5F3E7'],
-  ['Estevan', 'Short Rows', 0, '#8A5A2B', '#FFF1D9'], ['Smiths Falls', 'Chocolate Bars', 0, '#4A2A1A', '#F3DFC1'], ['Fort McMurray', 'Overtimes', 0, '#1E2A38', '#F28C28'],
-  ['Dawson Creek', 'Mile Zeros', 0, '#6B1E3C', '#FDEEF2'], ['Truro', 'Tidal Bores', 0, '#6E4B3A', '#D9EDF5'],
-].map((c, i) => ({ id: i, name: c[0], nick: c[1], tier: c[2], c1: c[3], c2: c[4] }));
-const TIER = ['Small town', 'Decent team', 'Contender'];
+/* number, town, nickname, letters, 2 a contender 1 decent 0 a small town, colours, 1 if the town speaks French
+   Colleges are here too, because they're somewhere to play while you're too young for the farm. They go 2 big program 1 decent 0 small.
+   Army and Air Force aren't, because you'd owe them five years. */
+const JUNIORS = Object.entries({
+  OHL: [
+    [24, 'Barrie', 'Colts', 'BAR', 1, '#041E42', '#FFC72C'], [25, 'Brampton', 'Steelheads', 'BRM', 1, '#1A2857', '#8F9090'], [26, 'Brantford', 'Bulldogs', 'BFD', 2, '#111111', '#FFB81C'],
+    [27, 'Erie', 'Otters', 'ERI', 1, '#002D62', '#FFC72C'], [28, 'Flint', 'Firebirds', 'FLN', 1, '#0B1F41', '#F36F21'], [29, 'Guelph', 'Storm', 'GUE', 1, '#8A1538', '#A7A9AC'],
+    [20, 'Kingston', 'Frontenacs', 'KGN', 1, '#111111', '#FDB913'], [6, 'Kitchener', 'Rangers', 'KIT', 2, '#0033A0', '#C8102E'], [30, 'London', 'Knights', 'LDN', 2, '#00553A', '#FFC72C'],
+    [31, 'Niagara', 'IceDogs', 'NIA', 1, '#111111', '#C8102E'], [9, 'North Bay', 'Battalion', 'NBY', 0, '#4A5D23', '#111111'], [32, 'Oshawa', 'Generals', 'OSH', 2, '#C8102E', '#0C2340'],
+    [33, 'Ottawa', '67’s', 'OTT', 1, '#C8102E', '#111111'], [13, 'Owen Sound', 'Attack', 'OSA', 0, '#B31B1B', '#C99700'], [34, 'Peterborough', 'Petes', 'PBO', 1, '#6E1E33', '#FFFFFF'],
+    [35, 'Saginaw', 'Spirit', 'SAG', 1, '#0C2340', '#C8102E'], [36, 'Sarnia', 'Sting', 'SAR', 0, '#FFC72C', '#111111'], [10, 'Sault Ste. Marie', 'Greyhounds', 'SSM', 1, '#C8102E', '#FFFFFF'],
+    [3, 'Sudbury', 'Wolves', 'SBY', 1, '#1D4289', '#A7A9AC'], [37, 'Windsor', 'Spitfires', 'WSR', 2, '#0C2340', '#C8102E'],
+  ],
+  WHL: [
+    [12, 'Brandon', 'Wheat Kings', 'BDN', 1, '#111111', '#C69214'], [38, 'Calgary', 'Hitmen', 'CGY', 2, '#C8102E', '#111111'], [39, 'Chilliwack', 'Rapids', 'CHW', 0, '#0B4F3C', '#40C1AC'],
+    [21, 'Edmonton', 'Oil Kings', 'EDM', 2, '#C8102E', '#002D62'], [40, 'Everett', 'Silvertips', 'EVT', 2, '#00573F', '#A7A9AC'], [5, 'Kamloops', 'Blazers', 'KAM', 1, '#003087', '#FF6A13'],
+    [22, 'Kelowna', 'Rockets', 'KEL', 1, '#007C89', '#C8102E'], [41, 'Lethbridge', 'Hurricanes', 'LET', 1, '#C8102E', '#0C2340'], [1, 'Medicine Hat', 'Tigers', 'MH', 2, '#F47920', '#111111'],
+    [2, 'Moose Jaw', 'Warriors', 'MJ', 0, '#C8102E', '#111111'], [42, 'Penticton', 'Vees', 'PEN', 0, '#0C2340', '#6CACE4'], [43, 'Portland', 'Winterhawks', 'POR', 2, '#C8102E', '#111111'],
+    [16, 'Prince Albert', 'Raiders', 'PA', 0, '#00573F', '#FFB81C'], [11, 'Prince George', 'Cougars', 'PG', 1, '#C8102E', '#111111'], [8, 'Red Deer', 'Rebels', 'RD', 1, '#7A1F35', '#111111'],
+    [19, 'Regina', 'Pats', 'REG', 1, '#003087', '#C8102E'], [0, 'Saskatoon', 'Blades', 'SAS', 1, '#003DA5', '#FFC72C'], [44, 'Seattle', 'Thunderbirds', 'SEA', 1, '#003876', '#008357'],
+    [45, 'Spokane', 'Chiefs', 'SPO', 2, '#C8102E', '#0C2340'], [7, 'Swift Current', 'Broncos', 'SC', 0, '#003DA5', '#00843D'], [46, 'Tri-City', 'Americans', 'TC', 1, '#0C2340', '#C8102E'],
+    [47, 'Vancouver', 'Giants', 'VAN', 1, '#111111', '#C8102E'], [48, 'Victoria', 'Royals', 'VIC', 1, '#1D4F91', '#A7A9AC'], [49, 'Wenatchee', 'Wild', 'WEN', 0, '#003F72', '#A7A9AC'],
+  ],
+  QMJHL: [
+    [50, 'Baie-Comeau', 'Drakkar', 'BAC', 0, '#C8102E', '#FFC72C', 1], [51, 'Blainville-Boisbriand', 'Armada', 'BLB', 1, '#111111', '#A7A9AC', 1], [18, 'Cape Breton', 'Eagles', 'CBE', 0, '#111111', '#FFB81C'],
+    [52, 'Charlottetown', 'Islanders', 'CHA', 0, '#111111', '#C5A253'], [53, 'Chicoutimi', 'Saguenéens', 'CHI', 1, '#003DA5', '#FFFFFF', 1], [54, 'Drummondville', 'Voltigeurs', 'DRU', 2, '#C8102E', '#FFFFFF', 1],
+    [55, 'Gatineau', 'Olympiques', 'GAT', 1, '#111111', '#A7A9AC', 1], [23, 'Halifax', 'Mooseheads', 'HAL', 2, '#00573F', '#C8102E'], [15, 'Moncton', 'Wildcats', 'MON', 2, '#0C2340', '#B9975B'],
+    [56, 'Newfoundland', 'Regiment', 'NLR', 1, '#24466B', '#D2BE96'], [57, 'Quebec', 'Remparts', 'QUE', 2, '#C8102E', '#111111', 1], [4, 'Rimouski', 'Océanic', 'RIM', 1, '#0C2340', '#8DB9CA', 1],
+    [17, 'Rouyn-Noranda', 'Huskies', 'ROU', 0, '#C8102E', '#111111', 1], [58, 'Saint John', 'Sea Dogs', 'SNB', 1, '#0C2340', '#9BB8D3'], [59, 'Shawinigan', 'Cataractes', 'SHA', 1, '#002D72', '#FFC72C', 1],
+    [60, 'Sherbrooke', 'Phoenix', 'SHE', 1, '#0A2240', '#B9975B', 1], [14, 'Val-d’Or', 'Foreurs', 'VDO', 0, '#00573F', '#FFC72C', 1], [61, 'Victoriaville', 'Tigres', 'VCT', 0, '#FFB81C', '#111111', 1],
+  ],
+  NCAA: [
+    [62, 'Michigan', 'Wolverines', 'MICH', 2, '#00274C', '#FFCB05'], [63, 'Michigan State', 'Spartans', 'MSU', 2, '#18453B', '#FFFFFF'], [64, 'Minnesota', 'Golden Gophers', 'MINN', 2, '#7A0019', '#FFCC33'],
+    [65, 'Notre Dame', 'Fighting Irish', 'ND', 1, '#0C2340', '#C99700'], [66, 'Ohio State', 'Buckeyes', 'OSU', 1, '#BB0000', '#A7B1B7'], [67, 'Penn State', 'Nittany Lions', 'PSU', 2, '#041E42', '#FFFFFF'],
+    [68, 'Wisconsin', 'Badgers', 'WIS', 2, '#C5050C', '#FFFFFF'], [69, 'Boston College', 'Eagles', 'BC', 2, '#98002E', '#BC9B6A'], [70, 'Boston University', 'Terriers', 'BU', 2, '#CC0000', '#FFFFFF'],
+    [71, 'Maine', 'Black Bears', 'MNE', 2, '#003263', '#B0D7FF'], [72, 'Merrimack', 'Warriors', 'MER', 1, '#003768', '#F1C400'], [73, 'New Hampshire', 'Wildcats', 'UNH', 1, '#003591', '#BBBCBC'],
+    [74, 'Northeastern', 'Huskies', 'NEU', 1, '#C8102E', '#111111'], [75, 'Providence', 'Friars', 'PROV', 2, '#111111', '#8A8D8F'], [76, 'UConn', 'Huskies', 'CONN', 1, '#000E2F', '#FFFFFF'],
+    [77, 'UMass', 'Minutemen', 'MASS', 1, '#881C1C', '#FFFFFF'], [78, 'UMass Lowell', 'River Hawks', 'UML', 1, '#0067B1', '#C8102E'], [79, 'Vermont', 'Catamounts', 'UVM', 1, '#154734', '#FFD100'],
+    [80, 'Arizona State', 'Sun Devils', 'ASU', 1, '#8C1D40', '#FFC627'], [81, 'Colorado College', 'Tigers', 'CC', 1, '#111111', '#D09B2C'], [82, 'Denver', 'Pioneers', 'DU', 2, '#8B2332', '#A89968'],
+    [83, 'Miami (Ohio)', 'RedHawks', 'MIA', 1, '#C41230', '#FFFFFF'], [84, 'Minnesota Duluth', 'Bulldogs', 'UMD', 2, '#7A0019', '#FFB71E'], [85, 'North Dakota', 'Fighting Hawks', 'UND', 2, '#009A44', '#FFFFFF'],
+    [86, 'Omaha', 'Mavericks', 'OMA', 1, '#D71920', '#111111'], [87, 'St. Cloud State', 'Huskies', 'SCSU', 1, '#A10209', '#111111'], [88, 'St. Thomas', 'Tommies', 'UST', 1, '#510C76', '#97999B'],
+    [89, 'Western Michigan', 'Broncos', 'WMU', 2, '#532E1F', '#F1C500'], [90, 'Augustana', 'Vikings', 'AUG', 1, '#002D62', '#FFDD00'], [91, 'Bemidji State', 'Beavers', 'BSU', 1, '#00543C', '#FFFFFF'],
+    [92, 'Bowling Green', 'Falcons', 'BGSU', 1, '#FE5000', '#4F2C1D'], [93, 'Ferris State', 'Bulldogs', 'FSU', 0, '#BA0C2F', '#FFD043'], [94, 'Lake Superior State', 'Lakers', 'LSSU', 0, '#003F87', '#FFC61E'],
+    [95, 'Michigan Tech', 'Huskies', 'MTU', 1, '#111111', '#FFCD00'], [96, 'Minnesota State', 'Mavericks', 'MNSU', 1, '#480059', '#F7E400'], [97, 'Northern Michigan', 'Wildcats', 'NMU', 0, '#095339', '#FFC425'],
+    [98, 'Brown', 'Bears', 'BRN', 0, '#4E3629', '#C00404'], [99, 'Clarkson', 'Golden Knights', 'CLK', 1, '#004E42', '#FFCD00'], [100, 'Colgate', 'Raiders', 'COLG', 1, '#821019', '#FFFFFF'],
+    [101, 'Cornell', 'Big Red', 'COR', 2, '#B31B1B', '#FFFFFF'], [102, 'Dartmouth', 'Big Green', 'DAR', 1, '#00693E', '#FFFFFF'], [103, 'Harvard', 'Crimson', 'HAR', 1, '#A51C30', '#FFFFFF'],
+    [104, 'Princeton', 'Tigers', 'PRI', 1, '#E77500', '#111111'], [105, 'Quinnipiac', 'Bobcats', 'QU', 2, '#0A2240', '#FFB819'], [106, 'RPI', 'Engineers', 'RPI', 1, '#D6001C', '#54585A'],
+    [107, 'St. Lawrence', 'Saints', 'SLU', 1, '#AF1E2D', '#4F2C1D'], [108, 'Union', 'Garnet Chargers', 'UNI', 1, '#822433', '#FFFFFF'], [109, 'Yale', 'Bulldogs', 'YALE', 1, '#00356B', '#FFFFFF'],
+    [110, 'Bentley', 'Falcons', 'BEN', 0, '#005EB8', '#FFC72C'], [111, 'Canisius', 'Golden Griffins', 'CAN', 0, '#0C2340', '#FFBA00'], [112, 'Holy Cross', 'Crusaders', 'HC', 0, '#602D89', '#FFFFFF'],
+    [113, 'Niagara', 'Purple Eagles', 'NIAG', 0, '#582C83', '#FFFFFF'], [114, 'RIT', 'Tigers', 'RIT', 0, '#F76902', '#111111'], [115, 'Robert Morris', 'Colonials', 'RMU', 0, '#14234B', '#A6192E'],
+    [116, 'Sacred Heart', 'Pioneers', 'SHU', 0, '#CE1141', '#A7A8AA'], [117, 'Alaska', 'Nanooks', 'UAF', 0, '#236192', '#FFCD00'], [118, 'Alaska Anchorage', 'Seawolves', 'UAA', 0, '#00583D', '#FFC425'],
+    [119, 'Lindenwood', 'Lions', 'LIN', 0, '#111111', '#B5A36A'], [120, 'LIU', 'Sharks', 'LIU', 0, '#69B3E7', '#FFC72C'], [121, 'Stonehill', 'Skyhawks', 'STO', 0, '#2F2A95', '#FFFFFF'],
+  ],
+}).flatMap(([lg, l]) => l.map(([id, name, nick, abbr, tier, c1, c2, fr = 0]) => ({ id, name, nick, abbr, tier, c1, c2, fr, lg, col: lg === 'NCAA' ? 1 : 0 }))).sort((a, b) => a.id - b.id);
+const TIER = ['Small town', 'Decent team', 'Contender'], TIERC = ['Small program', 'Decent program', 'Big program'];
+
+/* what the teams were called before they were real, in number order, so that a career saved back then reads properly */
+const OLD = {
+  teams: 'Halifax/Donairs/Moncton|Quebec City/Toboggans/Trois-Rivières|Montreal/Cones/Sherbrooke|Ottawa/Backbenchers/Belleville|Toronto/Raccoons/Peterborough|Hamilton/Smokestacks/Brantford|Buffalo/Lake Effect/Rochester|Boston/Chowder/Portland, Maine|New York/Pigeons/Bridgeport|New Jersey/Turnpikes/Trenton|Philadelphia/Grudge/Allentown|Pittsburgh/Bridges/Erie|Washington/Lobbyists/Norfolk|Raleigh/Possums/Greensboro|Tampa/Manatees/Orlando|Miami/Iguanas/Savannah|Winnipeg/Windchill/Thunder Bay|Saskatoon/Elevators/Regina|Minnesota/Mittens/Duluth|Chicago/Deep Dish/Peoria|Detroit/Spark Plugs/Grand Rapids|Milwaukee/Bubblers/Green Bay|Nashville/Rhinestones/Chattanooga|Dallas/Big Hats/Tulsa|Calgary/Flapjacks/Lethbridge|Edmonton/Block Heaters/Red Deer|Vancouver/Umbrellas/Abbotsford|Seattle/Drip/Boise|Denver/Nosebleeds/Colorado Springs|Las Vegas/Neon/Reno|Los Angeles/Extras/Bakersfield|Arizona/Mirage/Tucson',
+  juniors: 'Flin Flon/Flannels|Medicine Hat/Haberdashers|Moose Jaw/Molars|Sudbury/Nickels|Rimouski/Snowshoes|Kamloops/Switchbacks|Kitchener/Schnitzels|Swift Current/Canoes|Red Deer/Crossings|Thunder Bay/Sleeping Bags|Sault Ste. Marie/Locks|Prince George/Long Drives|Brandon/Wheatsheaves|Owen Sound/Ferry Lineups|Val-d’Or/Headlamps|Moncton/Tides|Dryden/Blackflies|Kapuskasing/Parkas|Cape Breton/Causeways|Estevan/Short Rows|Smiths Falls/Chocolate Bars|Fort McMurray/Overtimes|Dawson Creek/Mile Zeros|Truro/Tidal Bores',
+};
 
 /* attribute: [key, label, type, weight]   P body, S technique, M reading the game, T toughness, X for show
    pk1-pk2: peak years. wear: mileage a full season adds. hurt: injury chance per half season. teeth: how many a season, on average. */
@@ -386,7 +446,7 @@ function loseTeeth(n) {
 /* ---------- a new career ---------- */
 function newGame(o) {
   G = {
-    v: 1, r: (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0,
+    v: 2, r: (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0,
     step: 'offer', yr: 2027, lvl: 'J',
     p: { name: o.name, num: o.num, pos: o.pos, age: 16, at: {}, cap: {}, stars: 3, look: o.look || 0 },
     coach: 50, room: 50, fam: 64, mil: 2, fame: 240, bank: .0003, fund: 0,
@@ -464,10 +524,10 @@ function statLine(rel, gp, t, lvl) {
     return { gp, gs: gp, sa, sv: Math.round(sa * pc), so: pois(gp * clamp(.045 + (rel - 76) * .0036, .004, .16)) };
   }
   const k = { C: 1, W: .97, OD: .72, DD: .27, E: .085 }[pos], gs = { C: .37, W: .52, OD: .2, DD: .16, E: .5 }[pos], sh = lvl === 'P' ? share(t) : 1;
-  const tot = interp(PPG, rel) * k * (.55 + .45 * sh) * (lvl === 'J' ? 1.42 : lvl === 'F' ? 1.08 : 1) * gp;
+  const tot = interp(PPG, rel) * k * (.55 + .45 * sh) * (lvl === 'J' ? 1.42 : lvl === 'C' ? 1.2 : lvl === 'F' ? 1.08 : 1) * gp;
   const min = lvl === 'P' ? TOI[kind()][Math.min(t, 5)] : { F: 18, D: 22, E: 8 }[kind()];
   return { gp, g: pois(n(tot * gs, .08)), a: pois(n(tot * (1 - gs), .06)), pm: Math.round(gauss((rel - 76.5) * .85 * sh + ((G.S && G.S.str || 50) - 50) * .7, 6) * gp / 84),
-    pim: Math.round(n(gp * { C: .34, W: .42, OD: .5, DD: .78, E: 2.35 }[pos], .15)), ft: pois(gp * { C: .008, W: .018, OD: .014, DD: .05, E: .19 }[pos]),
+    pim: Math.round(n(gp * { C: .34, W: .42, OD: .5, DD: .78, E: 2.35 }[pos], .15)), ft: pois(gp * { C: .008, W: .018, OD: .014, DD: .05, E: .19 }[pos] * (lvl === 'C' ? .1 : 1)),
     blk: Math.round(n(gp * ({ C: .6, W: .45, OD: 1.25, DD: 2.05, E: .3 }[pos] + (pos === 'DD' ? (G.p.at.tough - 70) * .018 : 0)), .1)), toi: Math.round(gp * (min + gauss(0, .5) + (rel - 78) * (kind() === 'E' ? .02 : .06))) };
 }
 function addStats(a, b) { const o = { ...a }; for (const k in b) o[k] = (o[k] || 0) + b[k]; return o; }
@@ -493,17 +553,31 @@ const GRADES = [[92.5, 'A+'], [88.5, 'A'], [85, 'A−'], [81.5, 'B+'], [78, 'B']
 const gradeOf = q => GRADES.find(g => q >= g[0])[1];
 
 /* ============================================================
-   JUNIORS
+   JUNIORS, AND COLLEGE. A college is the same thing with half the games, a cage on your helmet and some very old opponents
    ============================================================ */
-const jrBase = t => [39.5, 44.5, 49.5][t];                      // what it takes to hold a place
-function makeJunior(tier, avoid = []) {
-  const c = pickOf(JUNIORS.filter(c => c.tier === tier && !avoid.includes(c.id)));
-  return { id: c.id, tier, s: clamp(gauss([44, 50, 58][tier], 5), 34, 70), bus: ri([10, 7, 5][tier], [17, 13, 11][tier]), wk: [60, 90, 150][tier] + ri(0, 4) * 10 };
+const isCol = c => !!JUNIORS[c.id].col;
+const halfOf = c => isCol(c) ? 17 : 34;                         // games before Christmas, and the same again after
+const jrBase = c => [39.5, 44.5, 49.5][c.tier] + (isCol(c) ? 4 : 0);   // what it takes to hold a place
+const jrBar = c => isCol(c) ? 56 : 52.5;                        // and what's ordinary in that league
+function makeJunior(tier, avoid = [], col = 0, lg = '') {
+  const c = pickOf(JUNIORS.filter(c => c.col === col && c.tier === tier && (!lg || c.lg === lg) && !avoid.includes(c.id))), s = clamp(gauss([44, 50, 58][tier], 5), 34, 70);
+  return col ? { id: c.id, tier, s, bus: ri(2, 6), wk: 0, essay: ri(4, 12) * 500 } : { id: c.id, tier, s, bus: ri([10, 7, 5][tier], [17, 13, 11][tier]), wk: [60, 90, 150][tier] + ri(0, 4) * 10 };
 }
-const jrTier = c => tierFor(ovr() + (G.jr && G.jr.id === c.id ? (G.coach - 50) * .05 : 0) - jrBase(c.tier));
+const jrTier = c => tierFor(ovr() + (G.jr && G.jr.id === c.id ? (G.coach - 50) * .05 : 0) - jrBase(c));
 function juniorOpt(c, verb) {
   const C = JUNIORS[c.id], t = Math.min(5, jrTier(c));
-  return { t: `${verb} ${C.name}`, sub: `${TIER[c.tier]}, ${roleWords(t)}`, sub2: `Longest bus ride: ${c.bus} hours`, a: 'jr', c, badge: ['jr', c.id] };
+  return { t: `${C.col ? 'Go to college at' : verb} ${C.name}`, sub: `${(C.col ? TIERC : TIER)[c.tier]}, ${roleWords(t)}`, sub2: C.col ? `Longest essay: ${num(c.essay)} words` : `Longest bus ride: ${c.bus} hours`, a: 'jr', c, badge: ['jr', c.id] };
+}
+/* the colleges that would have you: the best one where you'd get a game, then one a step down. They've no use for a fighter */
+function colleges(n) {
+  const best = isE() ? -1 : [2, 1, 0].find(t => tierFor(ovr() - [43.5, 48.5, 53.5][t]) <= 4) ?? -1, out = [];
+  if (best >= 0) for (const t of [best, Math.max(0, best - 1)].slice(0, n)) out.push(makeJunior(t, out.map(c => c.id), 1));
+  return out;
+}
+function brochures(l) {
+  const seen = G.used.includes('brochure') || G.fl.brochure; G.fl.brochure = 1;
+  if (l.length > 1) return seen ? 'The man with the brochure’s back, and he’s brought another man with another brochure.' : 'Two men have been by with brochures. Your mom’s got two new mugs.';
+  return seen ? `The man with the brochure’s back. It’s a new brochure, and it’s for ${JUNIORS[l[0].id].name}.` : `There’s a man here from ${JUNIORS[l[0].id].name}, with a brochure. He’s given your mom a mug.`;
 }
 function juniorCard() {
   const tiers = G.p.stars >= 5 ? [2, 2, 1] : [2, 1, 0], got = [];
@@ -519,8 +593,15 @@ function nextJuniorCard() {
   c.s = clamp(c.s * .6 + [44, 50, 58][c.tier] * .4 + gauss(0, 4.5), 34, 72);
   opts.push({ t: `Stay in ${JUNIORS[c.id].name}`, sub: `${cap1(roleWords(Math.min(5, jrTier(c))))}, same bed`, a: 'stay', badge: ['jr', c.id] });
   const want = c.tier < 2 && h.q >= 77 ? [c.tier + 1, c.tier] : h.tier >= 4 && c.tier > 0 ? [c.tier - 1, c.tier] : [c.tier];
-  for (const t of want) { const n = makeJunior(t, got); got.push(n.id); opts.push(juniorOpt(n, 'Ask to go to')); }
-  return { k: 'move', title: 'Stay or ask for a trade?', text: 'Juniors get traded all the time. It’s mostly for other juniors, and once for a photocopier.', opts, pick: null };
+  for (const t of want) { const n = makeJunior(t, got, 0, JUNIORS[c.id].lg); got.push(n.id); opts.push(juniorOpt(n, 'Ask to go to')); }     // trades stay inside the league
+  const col = h.q >= 72 ? colleges(1) : []; for (const n of col) opts.push(juniorOpt(n));
+  return { k: 'move', col: col.length, title: col.length ? 'Stay, ask for a trade or go to college?' : 'Stay or ask for a trade?', text: 'Juniors get traded all the time. It’s mostly for other juniors, and once for a photocopier.' + (col.length ? ' ' + brochures(col) : ''), opts, pick: null };
+}
+/* you can't play on the farm until you're twenty, so you need somewhere to go if the big club sends you back */
+function fallbackCard() {
+  const c = G.jr, cols = c && !isCol(c) && tierFor(campScore(G.team, G.con) - 1.5) >= 5 ? colleges(2) : []; if (!cols.length) return null;
+  return { k: 'move', title: 'Where will you play if you don’t make it?', text: `They’ll send you back if you’re not ready, and you’re too young for the farm. ${brochures(cols)}`, pick: null,
+    opts: [{ t: `Go back to ${JUNIORS[c.id].name}`, sub: `${cap1(roleWords(Math.min(5, jrTier(c))))}, same bed`, a: 'stay', badge: ['jr', c.id] }, ...cols.map(n => juniorOpt(n))] };
 }
 function jrSummer() {
   G.step = 'junior'; G.cards = [];
@@ -531,41 +612,45 @@ function jrSummer() {
 function jrStart() {
   const c = G.jr;
   G.S = { jr: 1, me: 0, str: c.s, res: '', w: 0, l: 0, o: 0, st: {}, note: G.S && G.S.note2 || [], form2: 0, sit: 0, qs: 0, qw: 0, gp: 0 };
+  if (isCol(c)) G.S.note.push(line('campus'));
   G.tier = Math.min(5, jrTier(c)); if (G.tier === 5 && kind() !== 'E' && chance(.5)) G.tier = kind() === 'D' ? 3 : 4;
-  jrPart(34);
+  jrPart(halfOf(c));
   const o = ovr(), good = o >= (G.p.age >= 19 ? 68.5 : G.p.age === 18 ? 66 : 64.5) && !isE();
   if (good && G.p.age >= 17 && !G.S.hurt && !(G.fl.wj >= 2)) { G.fl.wj = (G.fl.wj || 0) + 1; G.cards = draw('xmas', 1); if (G.cards.length) { G.step = 'mid'; return; } }
   jrEnd();
 }
 function jrPart(n) {
-  const S = G.S, c = G.jr, q = ovr() + formMod() + S.form2 + gauss(0, 2.6), rel = q - (c.tier + 52.5) + 76;
+  const S = G.S, c = G.jr, col = isCol(c), q = ovr() + formMod() + S.form2 + gauss(0, 2.6), rel = q - (c.tier + jrBar(c)) + 76;
   let gp = n - Math.min(n, (S.first ? 0 : Math.round(G.miss * .8)) + S.sit); S.sit = 0;
-  if (!S.hurt && chance(P().hurt * 1.05 * G.inj)) { const h = rollInjury(); S.hurt = h; const out = Math.min(gp, h.sev === 2 ? gp : Math.round(h.g * .8)); gp -= out; if (out) S.note.push(`Missed ${out} game${out > 1 ? 's' : ''} with ${h.n}.`); G.mil += [1, 2, 7][h.sev]; }
+  if (!S.hurt && chance(P().hurt * 1.05 * G.inj * (col ? .6 : 1))) { const h = rollInjury(); S.hurt = h; const out = Math.min(gp, h.sev === 2 ? gp : Math.round(h.g * .8)); gp -= out; if (out) S.note.push(`Missed ${out} game${out > 1 ? 's' : ''} with ${h.n}.`); G.mil += [1, 2, 7][h.sev]; }
   S.first = 1;
   const sh = isG() ? (G.tier <= 3 ? .72 : .4) : G.tier === 5 ? .7 : 1, mine = Math.round(gp * sh);
   S.str = c.s + (rel - 76) * P().boost * (isG() ? sh : 1) * (gp / n);
   const r = results(n, S.str); S.res += r;
-  let st = statLine(rel - (G.tier >= 4 ? 2 : 0), mine, 1, 'J'); if (isG()) st = { ...st, ...starts(r, mine) };
+  let st = statLine(rel - (G.tier >= 4 ? 2 : 0), mine, 1, col ? 'C' : 'J'); if (isG()) st = { ...st, ...starts(r, mine) };
   S.st = addStats(S.st, st); S.gp += mine; S.qs += rel * mine; S.qw += mine;
 }
 function jrEnd() {
-  const S = G.S, c = G.jr;
-  jrPart(34); tally(S);
-  const q = S.qw ? S.qs / S.qw : ovr() - 52.5 + 76, aw = [], pts = S.w * 2 + S.o; let end = '', won = 0;
-  if (pts >= 62) { let r = 0; while (r < 4 && chance(logi((S.str - 54.5) / 6.5))) r++; won = r === 4; end = won ? 'Won the Thermos, which is what juniors play for.' : ['Out in the first round.', 'Out in the second round.', 'Lost in the third round.', 'Lost the final. You could see your reflection in the Thermos.'][r]; }
+  const S = G.S, c = G.jr, col = isCol(c), n = halfOf(c), par = ovr() - jrBar(c) + 76;
+  jrPart(n); tally(S);
+  const q = S.qw ? S.qs / S.qw : par, aw = [], pts = S.w * 2 + S.o; let end = '', won = 0, r = 0;
+  if (col) {                                                     // the best of them play one-night knockouts for it
+    if (pts >= 41) { while (r < 4 && chance(logi((S.str - 53) / 10))) r++; won = r === 4; end = won ? 'Won the Flask, which is what the colleges play for. It’s the chemistry kind.' : ['Out of the national tournament in one night.', 'Won a game at the national tournament, and then lost one.', 'Lost in the final four.', 'Lost the final. The Flask’s got measurements up the side, so you know how close you got.'][r]; }
+    else end = 'Didn’t make the national tournament. You had an exam that week anyway.';
+  } else if (pts >= 62) { while (r < 4 && chance(logi((S.str - 54.5) / 6.5))) r++; won = r === 4; end = won ? 'Won the Thermos, which is what juniors play for.' : ['Out in the first round.', 'Out in the second round.', 'Lost in the third round.', 'Lost the final. You could see your reflection in the Thermos.'][r]; }
   else end = 'Missed the playoffs. Home by Easter.';
-  if (won) aw.push('Thermos champion');
-  if (S.gp > 40) { if (q >= 86 && chance(.7)) aw.push('Junior all-star'); if (q >= 92 && chance(.5)) aw.push('Junior player of the year'); }
+  if (won) aw.push(col ? 'Flask champion' : 'Thermos champion');
+  if (S.gp > n * 1.18) { if (q >= 86 && chance(.7)) aw.push(col ? 'All-American' : 'Junior all-star'); if (q >= 92 && chance(.5)) aw.push(col ? 'College player of the year' : 'Junior player of the year'); }
   if (S.wj) aw.push(S.wj);
   aw.forEach(a => G.aw[a] = (G.aw[a] || 0) + 1);
   const pay = c.wk * 34 / 1e6; G.bank += pay * .4; G.earn += pay;
   G.fame = Math.round(G.fame * (1.3 + clamp((q - 74) * .035, -.1, 1)) + (S.wj ? 26000 : 0));
-  let yd = Math.min(Math.max(0, 7 - G.leg), .7 + (q >= 82 ? .5 : 0) + (won ? .7 : 0) + (aw.includes('Junior player of the year') ? .8 : 0) + (S.wj ? 1.2 : 0));
+  let yd = Math.min(Math.max(0, 7 - G.leg), .7 + (q >= 82 ? .5 : 0) + (won ? .7 : 0) + (aw.some(a => /player of the year/.test(a)) ? .8 : 0) + (S.wj ? 1.2 : 0));
   G.leg += yd;
-  const lost = seasonTeeth(S.gp / 68 * .8, S);
+  const lost = seasonTeeth(S.gp / 68 * (col ? .15 : .8), S);     // colleges make you wear a cage
   G.fl.dev = [-.04, 0, .07][c.tier];
-  const gr = grow(ovr() + (q - (ovr() - 52.5 + 76)), Math.min(1, S.gp / 56) * (G.tier >= 4 ? .8 : 1)); G.fl.dev = 0;
-  G.mil = clamp(G.mil + P().wear * .4 + c.bus * .05 + (G.plan > 0 ? 2 : G.plan < 0 ? -3 : 0) - 1.4, 0, 100);
+  const gr = grow(ovr() + (q - par), Math.min(1, S.gp / (n * 1.65)) * (G.tier >= 4 ? .8 : 1)); G.fl.dev = 0;
+  G.mil = clamp(G.mil + P().wear * (col ? .22 : .4) + c.bus * .05 + (G.plan > 0 ? 2 : G.plan < 0 ? -3 : 0) - 1.4, 0, 100);
   G.face.beard = 0;
   G.hist.push({ yr: G.yr, age: G.p.age, lvl: 'J', t: c.id, tier: G.tier, role: roleName(G.tier), gp: S.gp, st: S.st, q, gr: S.gp > 8 ? gradeOf(q) : null, ...gr, w: S.w, l: S.l, o: S.o, res: S.res, end, aw, note: S.note, yd, pay, net: pay * .4, lost, champ: won });
   if (S.hurt && S.hurt.sev === 2) G.fl.rehab = S.hurt.n;
@@ -580,9 +665,10 @@ function tally(S) { S.w = S.l = S.o = 0; for (const c of S.res) c === 'W' ? S.w+
 /* a goalie's own record from the nights he started */
 function starts(r, n) { const a = shuffle([...r]).slice(0, n), c = x => a.filter(y => y === x).length; return { w: c('W'), l: c('L'), ol: c('O') }; }
 /* what the season did to your face */
+const awayRink = S => !S.jr ? pickOf(TEAMS).at : isCol(G.jr) ? pickOf(['Michigan', 'Maine', 'North Dakota', 'Vermont', 'Wisconsin', 'Alaska', 'Ohio', 'Minnesota']) : pickOf(JUNIORS.filter(j => !j.col)).name;
 function seasonTeeth(load, S) {
   const n = loseTeeth(pois(P().teeth * load)), f = G.face;
-  if (n) S.note.push(n === 1 ? line('tooth', TEAMS.concat(JUNIORS.map(j => ({ city: j.name })))[S.jr ? 32 + ri(0, 23) : ri(0, 31)].city) : line('teeth', ['', '', 'Two', 'Three', 'Four', 'Five'][Math.min(5, n)]));
+  if (n) S.note.push(n === 1 ? line('tooth', awayRink(S)) : line('teeth', ['', '', 'Two', 'Three', 'Four', 'Five'][Math.min(5, n)]));
   if (f.scars < 4 && chance({ C: .11, W: .11, OD: .11, DD: .17, G: .02, E: .34 }[G.p.pos] * load)) f.scars++;
   if (f.nose < 2 && chance({ C: .04, W: .04, OD: .04, DD: .07, G: .005, E: .17 }[G.p.pos] * load)) { f.nose++; S.note.push(line('nose')); }
   f.eye = isE() ? (chance(.6) ? 1 : 0) : chance(.07 * load) ? 1 : 0;
@@ -625,7 +711,7 @@ const firstDeal = aav => ({ type: 'first', yrs: 3, left: 3, aav, farm: FARMPAY, 
 function undraftedCard() {
   const ids = shuffle([...TEAMS.keys()]).sort((a, b) => G.L.d[a] - G.L.d[b]), three = [ids[0], ids[ri(2, 8)], ids[ri(12, 24)]].sort((a, b) => G.L.s[b] - G.L.s[a]);
   return { k: 'move', title: 'Nobody took you. Three teams called anyway', text: 'Two hundred and twenty-four names, none of them yours. But somebody has to fill out training camp, and you own your own skates.', pick: null,
-    opts: three.map(t => ({ t: `Try out for ${full(t)}`, sub: G.L.d[t] < -1 ? 'Short of bodies' : G.L.d[t] < 1.2 ? 'A few people ahead of you' : 'A lot of people ahead of you', sub2: `Farm team in ${TEAMS[t].farm}`, a: 'join', team: t, badge: ['team', t] })) };
+    opts: three.map(t => ({ t: `Try out for the ${full(t)}`, sub: G.L.d[t] < -1 ? 'Short of bodies' : G.L.d[t] < 1.2 ? 'A few people ahead of you' : 'A lot of people ahead of you', sub2: `Farm team: ${farmFull(t)}`, a: 'join', team: t, badge: ['team', t] })) };
 }
 
 /* ============================================================
@@ -652,7 +738,7 @@ const ptsOf = t => { const r = recOf(t); return r[0] * 2 + r[2]; };
 const byPts = (a, b) => ptsOf(b) - ptsOf(a) || recOf(b)[0] - recOf(a)[0] || a - b;
 const divTable = (t = G.team) => TEAMS.filter(x => x.dv === TEAMS[t].dv).map(x => x.id).sort(byPts);
 function seedsOf(conf) {
-  const all = TEAMS.filter(t => t.conf === conf).map(t => t.id), win = [0, 1].map(d => divTable(conf * 16 + d * 8)[0]).sort(byPts);
+  const all = TEAMS.filter(t => t.conf === conf).map(t => t.id), win = [0, 1].map(d => divTable(TEAMS.find(t => t.dv === conf * 2 + d).id)[0]).sort(byPts);
   return [...win, ...all.filter(t => !win.includes(t)).sort(byPts).slice(0, 6)];
 }
 function series(a, b) { const p = clamp(logi((strength(a) - strength(b)) * .06), .2, .8); let x = 0, y = 0; while (x < 4 && y < 4) chance(p) ? x++ : y++; return [x, y]; }
@@ -695,15 +781,17 @@ function startSeason() {
   const age = G.p.age, notes = [];
   let t = tierFor(campScore(G.team, G.con) + gauss(0, 1.1));
   if (t >= 5 && age < 20 && !(age === 19 && ovr() >= 66 && chance(.5))) {       // too young for the farm
-    G.fl.back = (G.fl.back || 0) + 1; if (!G.jr) G.jr = makeJunior(1); G.jr.s = clamp(G.jr.s * .7 + 16 + gauss(0, 4), 36, 72);
-    G.S = { note2: [line('sentback', JUNIORS[G.jr.id].name)] }; return jrStart();
+    const next = G.fl.next; delete G.fl.next;                                   // once you've been paid to play, no college will have you back, but your old junior team will
+    G.fl.back = (G.fl.back || 0) + 1; if (next) { G.fl.old = G.jr; G.jr = next; } else { if (!G.jr || (G.proY && isCol(G.jr))) G.jr = G.fl.old || makeJunior(1); G.jr.s = clamp(G.jr.s * .7 + 16 + gauss(0, 4), 36, 72); }
+    G.S = { note2: [line(next ? 'sentcol' : 'sentback', JUNIORS[G.jr.id].name)] }; return jrStart();
   }
+  delete G.fl.next;
   if (t === 6 && G.con.type === 'one' && G.proY >= 3) {                           // to get to the farm you have to clear waivers
     const want = [...TEAMS.keys()].filter(x => x !== G.team && tierFor(campScore(x, G.con)) <= 4);
-    if (want.length && G.con.aav < 3 && chance(.45)) { const x = pickOf(want), c = G.con; arrive(x); G.con = c; notes.push(line('claimed', full(x))); t = tierFor(campScore(x, c)); }
-    else notes.push(line('cleared', TEAMS[G.team].farm));
-  } else if (t === 6 && G.fl.wasUp) notes.push(line('down', TEAMS[G.team].farm));
-  else if (t <= 4 && !G.fl.wasUp) { notes.push(line('madeit', TEAMS[G.team].city)); G.fl.wasUp = 1; if (!G.fl.debut) G.fl.debut = G.yr; }
+    if (want.length && G.con.aav < 3 && chance(.45)) { const x = pickOf(want), c = G.con; arrive(x); G.con = c; notes.push(line('claimed', 'the ' + full(x))); t = tierFor(campScore(x, c)); }
+    else notes.push(line('cleared', farmShort(G.team)));
+  } else if (t === 6 && G.fl.wasUp) notes.push(line('down', farmShort(G.team)));
+  else if (t <= 4 && !G.fl.wasUp) { notes.push(line('madeit', TEAMS[G.team].at)); G.fl.wasUp = 1; if (!G.fl.debut) G.fl.debut = G.yr; }
   G.tier = t;
   G.S = { me: 0, str: 50, res: '', fres: '', w: 0, l: 0, o: 0, oth: restOfLeague(), gp: 0, gpF: 0, st: {}, stF: {}, qs: 0, qw: 0, qf: 0, note: notes, po: [], seed: 0, form2: 0, out: false, sit: 0, tier0: t, team0: G.team, load: 0, fs: clamp(gauss(50, 6), 36, 64) };
   const S = G.S; let gp = 50 - Math.min(50, G.miss);
@@ -749,9 +837,9 @@ function midCards() {
   return draw('mid', 1);
 }
 function callUp() {
-  const T = TEAMS[G.team];
-  return { k: 'call', title: 'It’s ten to two, and the phone’s ringing', text: line('call', T.city), pick: null, opts: [
-    { t: 'Drive there right now', fx: { coach: 5, mil: 1 }, f2: 1.2, r: line('drove', T.city) },
+  const T = TEAMS[G.team], w = T.farm.trip;
+  return { k: 'call', title: 'It’s ten to two, and the phone’s ringing', text: w ? line('call', T.at) : line('callnear', 'the ' + T.name), pick: null, opts: [
+    { t: ['Go there right now', 'Drive there right now', 'Get on the first flight'][w], fx: { coach: 5, mil: 1 }, f2: 1.2, r: line(['walked', 'drove', 'flew'][w], T.at) },
     { t: 'Phone your parents first', fx: { fam: 8 }, f2: .5, r: 'Your dad said “good, good, good” and hung up. They beat you to the rink.' },
     { t: 'Ask who’s hurt', fx: { room: 7, coach: -1 }, f2: 0, r: `It was the guy whose stall you got. He’d left you a note. It said “the tap on the left is hot”.` }] };
 }
@@ -770,7 +858,7 @@ function scratched() {
 }
 function traded() {
   const S = G.S, me = ptsNow(), ids = shuffle([...TEAMS.keys()].filter(t => t !== G.team && (me > 1.15 ? G.L.s[t] < 51 : G.L.s[t] > 49))), t = ids[0], T = TEAMS[t], n = pickOf(NAMES.last);
-  return { k: 'traded', team: t, title: `You’ve been traded to ${T.city}`, text: line('traded', `${n} and a ${pickOf(['second', 'third', 'fourth', 'sixth'])}-round pick`), pick: null, opts: [
+  return { k: 'traded', team: t, title: `You’ve been traded to the ${full(t)}`, text: line('traded', `${n} and a ${pickOf(['second', 'third', 'fourth', 'sixth'])}-round pick`), pick: null, opts: [
     { t: 'Get on the next flight', fx: { coach: 5, fam: -5 }, f2: .8, r: `You landed at five and played at seven. You passed it to somebody on the other team, out of habit.` },
     { t: 'Take a day to say goodbye', fx: { fam: 3, room: -2 }, f2: -.4, r: 'It took nineteen minutes. You spent the rest of the day in a parking lot.' },
     { t: 'Drive, with everything you own', fx: { fam: 5, coach: -4 }, f2: 0, r: 'It was eleven hundred kilometres with a barbecue on the back seat. You had a really nice time.' }] };
@@ -903,8 +991,8 @@ const owned = () => G.p.age < 27 && G.proY < 7;
 const cap1 = s => s.replace(/^./, c => c.toUpperCase());
 function offerOpt(t, con, verb) {
   const tags = [], k = tierFor(campScore(t, con)); if (G.fl.rec) tags.push(G.fl.rec[t] + ' last season');
-  tags.push(k >= 5 && con.type === 'two' ? `farm team in ${TEAMS[t].farm}` : roleWords(k)); if (TEAMS[t].tax === 0) tags.push('no state tax');
-  return { t: `${verb} ${full(t)}`, sub: conText(con), sub2: cap1(tags.join(', ')), a: 'sign', team: t, con, badge: ['team', t] };
+  tags.push(k >= 5 && con.type === 'two' ? `farm team is the ${farmFull(t)}` : roleWords(k)); if (TEAMS[t].tax === 0) tags.push('no state tax');
+  return { t: `${verb} the ${full(t)}`, sub: conText(con), sub2: cap1(tags.join(', ')), a: 'sign', team: t, con, badge: ['team', t] };
 }
 function freeAgency(title, text, stay) {
   const o = ovr(), age = G.p.age, L = G.L, opts = [], cur = G.team, old = age - P().pk2, E = isE();
@@ -945,7 +1033,7 @@ function rightsCard() {
     later ? { t: 'Go to arbitration', a: 'arb', con: deal(1.03, 1, true), con1: deal(.82, 1, true), p: .55, sub: 'A stranger picks the number, after your team explain what’s wrong with you', chips: [['flat', 'Could go either way'], ['bad', 'Coach']] }
       : { t: 'Stay home until they pay more', a: 'hold', con: deal(1.08, ri(5, 7), true), con1: short, p: .5, sub: 'They can’t fine you for staying home if you don’t have a contract', chips: [['flat', 'Could go either way'], ['bad', 'Coach']] }];
   if (o >= 79 && chance(.22)) {
-    const t = pickOf(TEAMS.filter(t => t.id !== G.team && campScore(t.id, null) > 6 && (!isE() || G.L.job[t.id]))); if (t) { const c = deal(1.2, ri(4, 6)); c.ntc = 0; opts.push({ t: `Sign ${t.city}’s offer sheet`, a: 'sheet', team: t.id, con: c, sub: `${conText(c)}. ${city} have a week to match it`, badge: ['team', t.id] }); }
+    const t = pickOf(TEAMS.filter(t => t.id !== G.team && campScore(t.id, null) > 6 && (!isE() || G.L.job[t.id]))); if (t) { const c = deal(1.2, ri(4, 6)); c.ntc = 0; opts.push({ t: `Sign ${t.short}’s offer sheet`, a: 'sheet', team: t.id, con: c, sub: `${conText(c)}. ${city} have a week to match it`, badge: ['team', t.id] }); }
   }
   return { k: 'rfa', title: 'Your contract’s up, but you can’t leave', text: line('owned', city), opts, pick: null };
 }
@@ -989,7 +1077,10 @@ function proSummer(slid) {
     ageLeague(); G.con.left--;
     const c = contractCard(); if (c) G.cards.push(c.quiet || c);
     if (c && c.quiet) { G.news.push('They’ve bought you out.'); G.bank += c.keep * .55; }
-  } else if (f.back) ageLeague();
+  } else {
+    if (f.back) ageLeague();
+    const c = G.p.age < 20 && fallbackCard(); if (c) G.cards.push(c);
+  }
   if (f.rehab) G.cards.push(rehabCard(f.rehab));
   else if (canRetire() && !G.cards.some(c => c.opts && c.opts.some(o => o.a === 'retire')) && f.asked !== G.yr - 1 && (G.p.age >= P().pk2 + 4 || G.mil > 74)) { f.asked = G.yr; G.cards.push({ k: 'ev', id: 'onemore', pick: null }); }
   G.cards.push(...draw('pro', G.cards.length > 1 ? 1 : 2));
@@ -1007,7 +1098,7 @@ function askTrade() {
   if (!chance(clamp(.34 + (ovr() - 74) * .03, .15, .8))) { G.coach = clamp(G.coach - 8, 0, 100); G.room = clamp(G.room - 4, 0, 100); return 'They said no. By lunch it was on the radio, with callers.'; }
   const l = movers(3); if (!l.length) return 'Bev phoned around for you. It was a short list, and most of it was on vacation.';
   G.cards = G.cards.filter(c => c.k === 'ev' || c.k === 'rehab');
-  G.cards.unshift({ k: 'trade', title: 'Some teams are interested', text: 'Bev, your agent, has faxed you a list. She owns the last fax machine in Ontario.', pick: null, opts: [{ t: `Stay with ${full(G.team)}`, sub: 'Forget you asked', a: 'stay', badge: ['team', G.team] }, ...l] });
+  G.cards.unshift({ k: 'trade', title: 'Some teams are interested', text: 'Bev, your agent, has faxed you a list. She owns the last fax machine in Ontario.', pick: null, opts: [{ t: `Stay with the ${full(G.team)}`, sub: 'Forget you asked', a: 'stay', badge: ['team', G.team] }, ...l] });
   return null;
 }
 
@@ -1066,7 +1157,8 @@ function resolve(card) {
   const sign = (t, con) => { if (t !== G.team) arrive(t); G.con = { ...con, paid: 0 }; };
   switch (card.k) {
     case 'move':
-      if (o.a === 'jr') { const first = !G.jr; G.jr = o.c; if (!first) { G.coach = 50; G.room = 46; } }
+      if (o.a === 'jr' && pro()) f.next = o.c;                    // only if they send you back
+      else if (o.a === 'jr') { const first = !G.jr; if (isCol(o.c)) f.old = G.jr; G.jr = o.c; if (!first) { G.coach = 50; G.room = 46; } }
       if (o.a === 'join') { G.team = o.team; G.con = firstDeal(.97); G.coach = 50; G.room = 48; }
       break;
     case 'sign': case 'cut':
@@ -1080,7 +1172,7 @@ function resolve(card) {
     case 'quiet':
       if (o.a === 'retire') { f.quit = 'quiet'; break; } if (o.a === 'swiss') { f.quit = 'swiss'; break; }
       f.waits = (f.waits || 0) + 1;
-      if (chance(o.p)) { const l = TEAMS.filter(t => t.id !== G.team && (!isE() || G.L.job[t.id])), t = pickOf(l.length ? l : TEAMS).id; sign(t, twoWay()); G.miss = 6; log(`You went to ${TEAMS[t].city}’s camp with your own tape and your own towel. In October somebody broke a wrist, and they handed you his locker.`); }
+      if (chance(o.p)) { const l = TEAMS.filter(t => t.id !== G.team && (!isE() || G.L.job[t.id])), t = pickOf(l.length ? l : TEAMS).id; sign(t, twoWay()); G.miss = 6; log(`You went to ${TEAMS[t].short}’s camp with your own tape and your own towel. In October somebody broke a wrist, and they handed you his locker.`); }
       else f.quit = 'quiet';
       break;
     case 'rfa':
@@ -1088,7 +1180,7 @@ function resolve(card) {
       if (o.a === 'more') { const y = chance(o.p); G.con = y ? o.con : o.con1; log(y ? 'They said yes so quickly that you wish you’d said three.' : 'They said no, and slid the first one back across the table with one finger.'); }
       if (o.a === 'arb') { const y = chance(o.p); G.con = y ? o.con : o.con1; up('coach', -6); up('room', 2); log(`${line('arb')} ${y ? 'The stranger liked you anyway' : 'The stranger agreed with them'}. ${conText(G.con)}.`); }
       if (o.a === 'hold') { const y = chance(o.p); G.con = y ? o.con : o.con1; up('coach', y ? -3 : -8); if (!y) G.miss += 12; log(y ? `They blinked in September. ${conText(G.con)}.` : 'Nobody blinked. You skated with a men’s league in the mornings until November, and a dentist hip-checked you.'); }
-      if (o.a === 'sheet') { if (chance(.5)) { G.con = o.con; up('coach', -7); up('room', -3); log(`They matched it with an hour to go, through gritted teeth. You’re very rich and nobody’s saved you a seat.`); } else { const c = TEAMS[G.team].city; sign(o.team, o.con); log(`${c} didn’t match. They got some draft picks for you, and a grudge, which they’ll keep.`); } }
+      if (o.a === 'sheet') { if (chance(.5)) { G.con = o.con; up('coach', -7); up('room', -3); log(`They matched it with an hour to go, through gritted teeth. You’re very rich and nobody’s saved you a seat.`); } else { const c = TEAMS[G.team].short; sign(o.team, o.con); log(`${c} didn’t match. They got some draft picks for you, and a grudge, which they’ll keep.`); } }
       if (o.a === 'walk') return 'refa';
       break;
     case 'extend':
@@ -1102,13 +1194,13 @@ function resolve(card) {
       if (o.a === 'rush') { addType('P', -4); G.mil += 7; G.inj *= 1.4; } else addType('P', -1.5);
       log(line({ team: 'rehabT', own: 'rehabO', rush: 'rehabR' }[o.a])); break;
     case 'ir': fx(o.fx); log(o.r); break;
-    case 'call': fx(o.fx); S.form2 += o.f2; G.tier = 5; S.up = 1; S.note.push(f.debut ? 'You got called up in January.' : `You played your first game in the big league, in ${TEAMS[G.team].city}.`); if (!f.debut) { f.debut = G.yr; G.leg += .6; up('fam', 3); } f.wasUp = 1; log(o.r); break;
+    case 'call': fx(o.fx); S.form2 += o.f2; G.tier = 5; S.up = 1; S.note.push(f.debut ? 'You got called up in January.' : `You played your first game in the big league, in ${TEAMS[G.team].at}.`); if (!f.debut) { f.debut = G.yr; G.leg += .6; up('fam', 3); } f.wasUp = 1; log(o.r); break;
     case 'next': fx(o.fx); S.form2 += o.f2; G.tier = kind() === 'D' ? 3 : 4; log(o.r); break;
     case 'bench': { fx(o.fx); const y = chance(o.p); if (y) { S.form2 += 1.5; S.sit += 3; } else { G.tier = isG() ? 4 : 5; G.L.d[G.team] += .8; } log(y ? o.yr : o.nr); break; }
     case 'traded': {
       const t = card.team, old = G.team, c = G.con, r = results(34, G.L.s[old]), n = x => (S.res + r).split(x).length - 1; fx(o.fx);
-      S.oth[old] = [n('W'), n('L'), n('O')]; const city = TEAMS[old].city; arrive(t); G.con = c; f.traded = 1; S.me = 0; S.res = results(50, G.L.s[t]); tally(S);
-      G.tier = clamp(tierFor(campScore(t, c)), 1, G.con.type === 'one' ? 5 : 6); if (G.tier > 4 && chance(.6)) G.tier = kind() === 'D' ? 3 : isG() ? 4 : 4; S.form2 += o.f2; S.note.push(`Traded from ${city} in January.`); log(o.r); break;
+      S.oth[old] = [n('W'), n('L'), n('O')]; arrive(t); G.con = c; f.traded = 1; S.me = 0; S.res = results(50, G.L.s[t]); tally(S);
+      G.tier = clamp(tierFor(campScore(t, c)), 1, G.con.type === 'one' ? 5 : 6); if (G.tier > 4 && chance(.6)) G.tier = kind() === 'D' ? 3 : isG() ? 4 : 4; S.form2 += o.f2; S.note.push(`Traded from the ${TEAMS[old].name} in January.`); log(o.r); break;
     }
     case 'hurt': {
       const h = S.hurt;
@@ -1212,7 +1304,7 @@ function say(s) {
   if (!s) return '';
   const f = G.fl, T = G.team != null ? TEAMS[G.team] : null, J = G.jr ? JUNIORS[G.jr.id] : null, nm = G.nm, kid = nm.kids[f.kids ? Math.min(2, f.kids - 1) : 0], inJr = !T || (G.S && G.S.jr && G.step === 'mid');
   const w = { pn: nm.partner, job: nm.job, kid, kid1: nm.kids[0], age: G.p.age, nkid: nm.kids[f.kids || 0] || 'Pat', dog: nm.dog, host: nm.host, nick: nm.nick, mate: nm.mate, heir: nm.heir, num: G.p.num, teeth: teethLeft(), last: G.p.name.trim().split(/\s+/).pop(), first: G.p.name.trim().split(/\s+/)[0],
-    city: T ? T.city : J ? J.name : '', team: inJr && J ? J.nick : T ? T.name : '', farm: T ? T.farm : '', town: inJr && J ? J.name : T ? (G.tier === 6 ? T.farm : T.city) : '', jr: J ? J.name : '', jrs: J ? J.nick : '', coach: G.L && T && !inJr ? G.L.co[G.team] : nm.coach };
+    city: T ? T.at : J ? J.name : '', team: inJr && J ? J.nick : T ? T.name : '', farm: T ? T.farm.town : '', town: inJr && J ? J.name : T ? (G.tier === 6 ? T.farm.town : T.at) : '', jr: J ? J.name : '', jrs: J ? J.nick : '', coach: G.L && T && !inJr ? G.L.co[G.team] : nm.coach };
   return s.replace(/\{(\w+)\}/g, (m, k) => w[k] ?? m);
 }
 /* what the player is told before choosing */
@@ -1246,6 +1338,18 @@ function view(card) {
   return { title: card.title, text: card.text, opts: card.opts.map(o => ({ t: o.t, sub: o.sub || '', sub2: o.sub2 || '', badge: o.badge, chips: chipsOf(o) })) };
 }
 
+/* a career saved before the teams were real. The numbers still line up, so only the words that were already written down need changing */
+function renamed(s) {
+  const to = {}, T = OLD.teams.split('|').map(x => x.split('/')), J = OLD.juniors.split('|').map(x => x.split('/'));
+  T.forEach(([, , f], i) => { to[f] = TEAMS[i].farm.town; });
+  J.forEach(([c, n], i) => { const j = JUNIORS[i]; if (s.lvl === 'J' || !to[c]) to[c] = j.name; to[`${c} ${n}`] = `${j.name} ${j.nick}`; });
+  T.forEach(([c, n], i) => { to[c] = TEAMS[i].city; to[`${c} ${n}`] = full(i); });
+  const re = new RegExp(Object.keys(to).sort((a, b) => b.length - a.length).map(k => k.replace(/\./g, '\\.')).join('|'), 'g');
+  const fix = x => { if (typeof x === 'string') return x.replace(re, m => to[m]); if (x && typeof x === 'object') for (const k in x) x[k] = fix(x[k]); return x; };
+  fix(s.cards); fix(s.news); for (const h of s.hist || []) fix(h.note); if (s.S) { fix(s.S.note); fix(s.S.note2); }
+  s.v = 2; return s;
+}
+
 /* ============================================================
    CARDS: the story. Nobody in here is real.
    ph: jr (summer in juniors), xmas (World Juniors), pro (summer), mid (January), midf (January on the farm), oly, x (dealt by hand)
@@ -1257,6 +1361,8 @@ const green = () => lastSeason().lvl === 'J';                                 //
 const onFarm = () => { const h = lastSeason(); return h.lvl === 'P' && h.farm; };
 const upTop = () => { const h = lastSeason(); return h.lvl === 'P' && !h.farm && h.gp >= 20; };
 const posIs = (...a) => a.includes(G.p.pos);
+const staying = () => !(G.cards[0] && G.cards[0].col);                        // no college on the table, so it's another year in juniors
+const snowy = () => !(G.tier === 6 ? TEAMS[G.team].farm : TEAMS[G.team]).mild; // some of the league has never owned a shovel
 
 const CARDS = [
 
@@ -1275,13 +1381,13 @@ const CARDS = [
   { t: 'Get off and talk to it', p: .5, fx: { room: 5 }, y: { room: 5 }, yr: 'It looked at you, sighed and walked off into the trees. You haven’t paid for a coffee since.', nr: 'It took one step. You got back on the bus through a window.' },
   { t: 'Do your homework', fx: { mind: 1.5 }, r: 'You got through all of it. The moose is in two of the answers.' }] },
 
-{ id: 'math', ph: 'jr', cat: 'school', if: () => G.p.age < 18,
+{ id: 'math', ph: 'jr', cat: 'school', if: () => G.p.age < 18 && staying(),
   t: 'Grade eleven, by mail', x: 'The math exam’s on Thursday. So’s a game nine hours away. The team’s got you a tutor, and he’s the backup goalie.', o: [
   { t: 'Study with the goalie', fx: { mind: 2 }, r: 'You got 71. He got 94, and he had to explain to you what the 71 was out of.' },
   { t: 'Ask the coach for help', fx: { coach: 6 }, r: 'He did a whole practice paper himself, in the front seat, with his glasses on. He got 58.' },
   { t: 'Study under a blanket with a flashlight', fx: { mind: 1, fam: 5, mil: 1 }, r: 'You passed. You’ve never forgotten the quadratic formula, and you’ve never once needed it.' }] },
 
-{ id: 'flood', ph: 'jr', cat: 'rink',
+{ id: 'flood', ph: 'jr', cat: 'rink', if: staying,
   t: 'The guy who drives the ice machine', x: 'He gets to the rink at five in the morning. If you help him, he says, you can have the ice to yourself until six. He says he’s never offered that to anyone before, and he sounds surprised to be doing it now.', o: [
   { t: 'Be there every morning', fx: { skill: 3, mil: 3 }, r: 'You had a hundred mornings of perfect ice, with nobody on it but you and a man eating an egg sandwich.' },
   { t: 'Go on Saturdays', fx: { skill: 1.5, fam: 2 }, r: 'In March he let you drive it. You’ve paid for the door.' },
@@ -1293,25 +1399,25 @@ const CARDS = [
   { t: 'Cut the town’s grass', fx: { c: -.0031, fam: 4, mil: 1 }, r: 'It’s fifteen dollars an hour. You think of the whole park as eight sticks.' },
   { t: 'Glue two halves together', fx: { form: 1.5 }, r: 'It’s lasted longer than any of the new ones. It’s also about four inches longer.' }] },
 
-{ id: 'bag', ph: 'jr', cat: 'gear',
+{ id: 'bag', ph: 'jr', cat: 'gear', if: staying,
   t: 'Your hockey bag', x: 'The {host} have asked, very nicely, if it could live outside. It’s been on the porch since Tuesday. Raccoons have been to look at it, and gone away again.', o: [
   { t: 'Wash everything', fx: { fam: 6, form: -1 }, r: 'It took five loads. You lost the next game. You can’t prove it was that.' },
   { t: 'Leave it. You’re winning', fx: { room: 6, fam: -4 }, r: 'You won nine in a row. There’s a dead plant beside it.' },
   { t: 'Hang it in their garage', fx: { fam: 2, room: 2 }, r: 'Their car smells like you now. They say they’ve got used to it, the way you get used to a cousin.' }] },
 
-{ id: 'wannago', ph: 'jr', cat: 'ice', if: () => !isE() && !isG(),
+{ id: 'wannago', ph: 'jr', cat: 'ice', if: () => !isE() && !isG() && staying(),
   t: 'He’d like to know if you want to go', x: 'He’s six foot four, he’s from Estevan, and he asked very politely. Your gloves are still on. His aren’t.', o: [
   { t: 'Drop yours', p: .42, fx: { tough: 3, room: 6 }, y: { fame: 1.25 }, n: { tooth: 1 }, yr: 'You landed one. It was an accident, and you’ve never told anyone that.', nr: 'You lost. You lost a tooth, too, and he helped you look for it.' },
   { t: 'Say “no, thank you”', fx: { mind: 1.5 }, r: 'He said “no worries” and went to ask somebody else.' },
   { t: 'Ask him what it’s about', fx: { coach: 3 }, r: 'He had to think. By the time he’d remembered, the referee had got there.' }] },
 
-{ id: 'bears', ph: 'jr', cat: 'fame',
-  t: 'Teddy bear night', x: 'Every December the crowd throws teddy bears on the ice when {team} score their first goal. The team needs a poster for it. They want you buried in bears up to the neck, and it’s August.', o: [
+{ id: 'bears', ph: 'jr', cat: 'fame', if: staying,
+  t: 'Teddy bear night', x: 'Every December the crowd throws teddy bears on the ice when the {team} score their first goal. The team needs a poster for it. They want you buried in bears up to the neck, and it’s August.', o: [
   { t: 'Get in the bears', fx: { fame: 1.4, fam: 3 }, r: 'You were in there for two hours. They had to find you by the hair.' },
   { t: 'Suggest the backup goalie', fx: { room: 5 }, r: 'He loved it. He’s asked if he can do it again. He’s asked if he can keep some.' },
   { t: 'Promise them a first-minute goal', p: .45, fx: { fame: 1.15 }, y: { fame: 1.3, room: 4 }, n: { room: 2 }, yr: 'It went in after 40 seconds. You were hit in the face by about nine hundred bears.', nr: 'It was nothing–nothing for 51 minutes. Four thousand people sat there, holding bears.' }] },
 
-{ id: 'ministicks', ph: 'jr', cat: 'home',
+{ id: 'ministicks', ph: 'jr', cat: 'home', if: staying,
   t: 'Mini-sticks in the basement', x: 'The {host}’ youngest is six. He’d like a game. He’s got a laundry basket for a net, and he says he’s never lost.', o: [
   { t: 'Let him win', fx: { fam: 7 }, r: 'It was 44–3. He’s told his whole class. He’s told your coach.' },
   { t: 'Play properly', fx: { skill: 1.5, fam: -2 }, r: 'You won. He’s wanted a rematch every day since, and he’s getting better.' },
@@ -1329,7 +1435,7 @@ const CARDS = [
   { t: 'Get in a hot tub', fx: { fame: 1.45, room: 7, coach: -4 }, r: 'You’re not allowed back in the mall. You are on the mall’s website, though.' },
   { t: 'Help the phone case man', fx: { c: -.0004, mind: 1 }, r: 'You sold thirty-one. He’s offered you Saturdays.' }] },
 
-{ id: 'brochure', ph: 'jr', cat: 'school', once: 1,
+{ id: 'brochure', ph: 'jr', cat: 'school', once: 1, if: () => G.jrY === 0,
   t: 'A man with a brochure', x: 'He’s from a university in Maine. You’d play on weekends, study all week and live in a building with a climbing wall. He’s given your mom a mug.', o: [
   { t: 'Tell him you’re staying in juniors', fx: { room: 5, coach: 4 }, r: 'He was very nice about it. Your mom’s kept the mug.' },
   { t: 'Think about it, out loud', fx: { coach: 5, room: -4 }, r: 'Word got back to the coach. You’ve suddenly got a much better seat on the bus.' },
@@ -1347,13 +1453,13 @@ const CARDS = [
   { t: 'Let it go', fx: { mind: 2.5, form: -1 }, r: 'You lost. It was to a good team, but still.' },
   { t: 'Find another trainer', p: .5, fx: { room: 2 }, y: { form: 2.5 }, n: { form: -.5 }, yr: 'You sat beside the bus driver and won 7–1. He has to come to everything now.', nr: 'You sat beside the bus driver. You lost, and then he got lost.' }] },
 
-{ id: 'french', ph: 'jr', cat: 'home', w: 14, once: 1, if: () => G.jr && [4, 14].includes(G.jr.id),
+{ id: 'french', ph: 'jr', cat: 'home', w: 14, once: 1, if: () => G.jr && JUNIORS[G.jr.id].fr && staying(),
   t: 'You don’t speak any French', x: 'Everybody in {jr} does, and they’re very kind about it. You’ve had the same lunch for three weeks, because it’s the only one you can say.', o: [
   { t: 'Take lessons', fx: { mind: 2.5, room: 6, flag: { french: 1 } }, r: 'By Christmas you could argue with the referee. He said your grammar was better than your slashing.' },
   { t: 'Get by on pointing', fx: { room: 4 }, r: 'You pointed at the soup and got a haircut.' },
   { t: 'Learn the swearing first', fx: { room: 9, fam: -2 }, r: 'It’s nearly all to do with church furniture. The {host} had to sit down.' }] },
 
-{ id: 'heater', ph: 'jr', cat: 'rink',
+{ id: 'heater', ph: 'jr', cat: 'rink', if: staying,
   t: 'The coldest rink in the league', x: 'It’s minus 31 outside, and it’s colder in the rink. There’s one heater, and it’s pointed at a curling trophy.', o: [
   { t: 'Toughen up', fx: { tough: 3, mil: 1 }, r: 'You did the warm-up in short sleeves. You couldn’t feel your hands until Sudbury.' },
   { t: 'Stand near the trophy', fx: { mil: -1, room: 5 }, r: 'By the third period there were eleven of you there. Somebody’d brought marshmallows.' },
@@ -1377,13 +1483,13 @@ const CARDS = [
   { t: 'Use a sled', fx: { mind: 2, room: 3 }, r: 'Nobody spoke for some time. They’ve been carrying that bucket since 1974.' },
   { t: 'Take four out every week', fx: { room: 4, form: 1, coach: -3 }, r: 'By March it weighed nothing at all. In April they found your closet.' }] },
 
-{ id: 'christmas', ph: 'jr', cat: 'folks',
+{ id: 'christmas', ph: 'jr', cat: 'folks', if: staying,
   t: 'Two days off at Christmas', x: 'It’s nineteen hours home and nineteen hours back. That gives you ten hours there, and you’d be asleep for eight of them.', o: [
   { t: 'Go home', fx: { fam: 11, mil: 2 }, r: 'You had a hug, a plate of turkey and a nap, and then you got back in the car.' },
   { t: 'Stay with the {host}', fx: { fam: 4, mil: -2 }, r: 'They’d made you a stocking. It had your name on it, and there was a mouthguard in the toe.' },
   { t: 'Stay and skate', fx: { skill: 2.5, fam: -4 }, r: 'You had the rink to yourself all day. Somebody’d left the scoreboard on. It said “MERRY XMAS HOME 0 VISITORS 0”.' }] },
 
-{ id: 'anthem', ph: 'jr', cat: 'rink',
+{ id: 'anthem', ph: 'jr', cat: 'rink', if: staying,
   t: 'Nobody’s here to sing the anthem', x: 'She’s stuck behind a snowplow. The owner’s got the microphone, and he’s coming along the bench with it.', o: [
   { t: 'Sing', p: .42, fx: { room: 6 }, y: { fame: 1.5 }, n: { fame: 1.2 }, yr: 'It turns out you can sing. Nobody knew, and that includes you. A few people cried, and then you lost 5–1.', nr: 'You started too high. By the end, only the dogs were following it.' },
   { t: 'Get the crowd to do it', fx: { coach: 4, fame: 1.15 }, r: 'Two thousand people sang it in about six keys. It was the best one all year.' },
@@ -1783,7 +1889,7 @@ const CARDS = [
   { t: 'Tell him it’s just another Tuesday', fx: { room: 5, form: 1 }, r: 'He stopped nine in a row. He’s never going to talk about anything else, and why should he?' },
   { t: 'Ask him about your taxes', fx: { c: -.04, mind: 1 }, r: 'It calmed him right down. It turns out you can claim your sticks.' }] },
 
-{ id: 'storm', ph: 'mid', cat: 'weather',
+{ id: 'storm', ph: 'mid', cat: 'weather', if: snowy,
   t: 'It’s snowed sixty centimetres', x: 'Nine hundred people have made it to the rink. Some of them came on skis. They’ve been told to sit wherever they like, and they’re all in the front row.', o: [
   { t: 'Put on a show for them', fx: { form: 1.5, fame: 1.2 }, r: 'You could hear every word. A woman in row two was right about your left skate.' },
   { t: 'Thank them one by one', fx: { fame: 1.4, fam: 2, mil: 1 }, r: 'It took until one in the morning. Then you helped push out three hundred cars.' },
@@ -1843,7 +1949,7 @@ const CARDS = [
   { t: 'Phone Bev', fx: { form: 1.5, coach: -3 }, r: 'It was her. She says that it’s like stirring soup, and you’ve got to do it now and then.' },
   { t: 'Turn everything off', fx: { form: 1, fam: 5 }, r: 'You read an entire book. You won’t shut up about the book.' }] },
 
-{ id: 'nap', ph: 'mid', also: 'midf', cat: 'home',
+{ id: 'nap', ph: 'mid', also: 'midf', cat: 'home', if: snowy,
   t: 'Your pre-game nap', x: 'It’s from half past one until quarter past three, and it’s sacred. Your neighbour’s bought a snowblower.', o: [
   { t: 'Have a quiet word', fx: { form: -.5, fam: 1 }, r: 'He was very sorry. He does it at five in the morning now.' },
   { t: 'Shovel his driveway for him', fx: { phys: 1.5, fam: 4, mil: 1 }, r: 'He thinks you’re wonderful. So does the rest of the street, and that’s eleven driveways.' },
@@ -1884,7 +1990,7 @@ const CARDS = [
   { t: 'Take some of their tape', fx: { room: 8 }, r: 'They’ve sent your new team a bill. It’s itemized.' },
   { t: 'Play the game of your life', p: .5, y: { form: 2, fame: 1.3 }, n: { form: -.5 }, yr: 'You were the best one out there. You didn’t celebrate. You just did a bit of a lap.', nr: 'You made a lovely pass, right on the tape. It was to somebody on your old team.' }] },
 
-{ id: 'tuesdays', ph: 'mid', also: 'midf', cat: 'home',
+{ id: 'tuesdays', ph: 'mid', also: 'midf', cat: 'home', if: snowy,
   t: 'Your neighbour’s flooded his yard', x: 'He’s built a rink out there. It’s got boards and lights, and a bench for one. He’s 54, and he’s wondering if you’re ever free on a Tuesday.', o: [
   { t: 'Go on Tuesday', fx: { fam: 5, form: 1 }, r: 'He beat you to the first one and celebrated for four minutes. His wife came out to see if he was all right.' },
   { t: 'Go every Tuesday', fx: { skill: 2, mil: 2, room: -1 }, r: 'There are nine of you now. Two came from the next town. None of them have ever asked what you do.' },
@@ -1965,7 +2071,7 @@ const CARDS = [
 /* ============================================================
    JANUARY, ON THE FARM
    ============================================================ */
-{ id: 'lizard', ph: 'midf', cat: 'home', w: 5, once: 1,
+{ id: 'lizard', ph: 'midf', cat: 'home', w: 5, once: 1, if: () => TEAMS[G.team].farm.trip > 0,
   t: 'Your roommate’s been called up', x: 'It was two in the morning. He’s left you a note, half a lasagna and a lizard. The note’s about the lizard.', o: [
   { t: 'Look after the lizard', fx: { fam: 4, mind: 1 }, r: 'He eats better than you do. You’ve started having what he’s having.' },
   { t: 'Eat the lasagna', fx: { form: 1.5 }, r: 'It was for the lizard.' },
@@ -1980,7 +2086,7 @@ const CARDS = [
   { t: 'Wear it with pride', fx: { fame: 1.4, room: 5 }, r: 'Yours went for $340. The man’s getting married in it.' },
   { t: 'Bleed on it', fx: { tough: 2.5, fame: 1.2, mil: 1 }, r: 'It went for $900. They’ve asked if you could do that every week.' },
   { t: 'Buy it yourself', fx: { c: .0004, fam: 5 }, r: 'You gave it to your mom. She wears it in bed. She says that it’s airy.' }] },
-{ id: 'chickens', ph: 'midf', cat: 'bus',
+{ id: 'chickens', ph: 'midf', cat: 'bus', if: snowy,
   t: 'The bus has broken down', x: 'You’re forty kilometres from {farm}, and it’s minus 29. The driver’s standing in the headlights, holding a piece of the engine.', o: [
   { t: 'Walk to the last gas station', fx: { room: 9, tough: 2, mil: 2 }, r: 'You came back with forty coffees. You’ll never have to carry your own bag on that bus again.' },
   { t: 'Burn some sticks to keep warm', fx: { mind: 1.5, room: 4 }, r: 'They’re carbon. They don’t burn. It’s the sort of thing that you only learn down here.' },
@@ -2035,9 +2141,11 @@ const LINES = {
   teeth: ['{x} teeth went in one night. You were back on the ice by the third period.', '{x} teeth went at once. A linesman found them all, and gave them back to you in a paper cup.', '{x} teeth went in the same shift. You’ve got a lisp, and nobody’s dared to mention it.'],
   nose: ['You broke your nose. It points at the penalty box now.', 'You broke your nose, and the trainer put it back more or less where he’d found it.', 'Somebody’s elbow moved your nose. Your mom would like to know if it’ll go back.'],
   sentback: ['You lasted until the final cuts. Then they shook your hand and sent you back to {x}.', 'They’ve sent you back to {x} for another year. It happens to nearly everybody your age, and everybody says so, in the same voice.', 'You were the youngest one there. They sent you back to {x} with a bag of free tape.'],
+  sentcol: ['You lasted until the final cuts. They shook your hand on the Tuesday, and by the Thursday you were at {x}, in a lecture about rocks.', 'They’ve sent you off to {x} with a bag of free tape. You’re the only person in your building with a bag of free tape.'],
+  campus: ['You passed everything, including a course on the history of glue.', 'You live in a building with a climbing wall. You’ve been up it once, to get a frisbee.', 'You wrote an essay about ice. You got a B. The professor said that you were too close to it.', 'There’s a band at the games. The tuba player’s started the goal song early a few times, and you’ve felt terrible for him.', 'The students’ section has found out your middle name.', 'Your roommate’s doing physics. He’s explained to you why you fall over.'],
   claimed: ['They tried to sneak you down to the farm, and {x} claimed you off waivers. You found out at breakfast.', 'Any team could have had you for nothing, and {x} put their hand up. You’ve decided that it’s a compliment.'],
-  cleared: ['You cleared waivers, which sounds like good news. It means that every team in the league could have had you for nothing. You’re in {x}.', 'They put you on waivers at noon. By noon the next day nobody’d claimed you, so it’s {x}.'],
-  down: ['They sent you down to {x}. It was one phone call, and most of your pay.', 'You’re back in {x}. You’d only just found the good parking spot.', 'The coach asked if you had a minute. It’s never about anything nice. You’re in {x}.'],
+  cleared: ['You cleared waivers, which sounds like good news. It means that every team in the league could have had you for nothing. You’re with {x} now.', 'They put you on waivers at noon. By noon the next day nobody’d claimed you, so it’s {x}.'],
+  down: ['They sent you down to {x}. It was one phone call, and most of your pay.', 'You’re back with {x}. You’d only just found the good parking spot.', 'The coach asked if you had a minute. It’s never about anything nice. You’re with {x} now.'],
   madeit: ['You’ve made the team. The coach said “see you tomorrow”. That was all he said, and you’ve never heard anything so good.', 'You made the team in {x}. You phoned your mom from inside a supply closet.', 'They’ve told you to find an apartment in {x}. That’s how they let you know.'],
   hurt0: ['You can still turn right. You’ve been doing practice in big circles.', 'The trainer says that you’ll live. He says that to everybody, and he’s been right so far.', 'It’s purple in the middle and green around the outside. The trainer’s taken a picture for his wall.', 'You’ve told the trainer that it’s fine. He was pressing it at the time, so he knows.'],
   hurt1: ['The X-ray’s up on the wall. Nobody’s said anything yet, and one of them’s a doctor.', 'The team’s calling it a “body injury”. They don’t like to give much away.', 'The doctor said “hmm”. Then she fetched another doctor, and he said it as well.', 'You’ve been given a brace. It’s got nineteen straps, and there weren’t any instructions.'],
@@ -2046,6 +2154,9 @@ const LINES = {
   sit: ['You rode a stationary bike in a room without windows. You were nearly right when you came back.', 'You were back before you were better. It was fine as long as nobody bumped you, and everybody bumped you.', 'You sat in the press box with a hot dog. You’ve got a lot of opinions now.'],
   full: ['It healed properly. The trainer’s never seen that before, and he’s asked if he can keep the X-ray.', 'You waited. The guy who had your spot did well, and he’s been really nice about it, which doesn’t help.', 'You came back as good as new. You came back as good as before, anyway.'],
   call: ['It’s the big club. Somebody’s broken a thumb. Can you be in {x} by seven tonight?', '“Pack a suit,” he says. You’re going up to {x}. You’ve only got one suit, and it’s on the floor.', 'A man you’ve never met says that you’re playing in {x} tonight. He can’t talk. He’s got to phone somebody else and tell them that they aren’t.'],
+  callnear: ['It’s the big club. Somebody’s broken a thumb, and they need you by seven tonight. You can nearly see their rink from your kitchen.', '“Pack a suit,” he says. You’re going up to {x}. It’s just down the road, and it’s ten times the money.'],
+  walked: ['You were there by ten past two, and nobody else was until nine. You’d brought your own towel.', 'You’d driven past the place every day for months. It’s a lot bigger when you’re allowed in.'],
+  flew: ['You were at the airport before it was open. You had the middle seat, and you’ve never been so happy in one.', 'It took two planes. You were in {x} by four, and your sticks were in Denver.'],
   drove: ['You did it on two coffees and a bag of chips. You were in {x} by noon, in the wrong parking lot.', 'You got to {x} so early that you had to wait for somebody to unlock the rink.'],
   next: ['He went into the boards and he hasn’t got up yet. The coach is walking along the bench, reading the backs of sweaters.', 'He stepped on a puck in the warm-up. The coach has asked if you’ve eaten.', 'The coach tapped you on the shoulder. He’s never done that before. You thought it was the water guy.'],
   scratch: ['It means that there’s nothing wrong with you except how you’ve been playing. {x}’s got your spot.', 'You’ll be up in the press box, in a suit. {x}’s in. The coach says that you’ll “see it better from up there”.', 'The lineup’s on the door, and {x}’s on it. You’ve read it from the top, and you’ve read it from the bottom.'],
@@ -2233,52 +2344,23 @@ function face(o) {
 }
 
 /* ============================================================
-   CRESTS: 24 x 24, c = mark, b = background showing through
+   BADGES: a tile for the pros and a shield for juniors and colleges, in the team's colours, with its letters on, like a scoreboard.
+   They aren't the teams' logos. If you've added a picture of your own for a team, that goes here instead (see ui.js)
    ============================================================ */
-const st = (d, c, w = 2, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
-const ICON = {
-  donair: (c, b) => `<path d="M4.500 10.500h15L12.800 23h-1.600z" fill="${c}"/><circle cx="6.300" cy="7.800" r="2.900" fill="${c}"/><circle cx="10.200" cy="5.400" r="3.200" fill="${c}"/><circle cx="14.600" cy="5.800" r="3.100" fill="${c}"/><circle cx="17.900" cy="8" r="2.700" fill="${c}"/>${st('M5.500 10.800h13', b, 1.3)}${st('M9 14.500l6-2M10.500 18l3.500-1.200', b, 1.2)}`,
-  toboggan: c => st('M1.800 18H16.500c4.800 0 7-5.500 3.700-8.500-1.700-1.400-3.900-.2-3.500 1.700', c, 2.6) + st('M4 13.500h10.500M5.500 13.500V18M9.500 13.500V18M13.500 13.500V18', c, 1.8) + st('M3 22h18', c, 1.2),
-  cone: (c, b) => `<path d="M10 2h4l5 16.500H5zM2.500 18.500h19V22h-19z" fill="${c}"/><path d="M8.600 7.500h6.800l1 3.400H7.600zM6.700 13.500h10.600l.8 2.500H5.900z" fill="${b}"/>`,
-  bench: c => `<path d="M2.500 4.500h19v3h-19zM2.500 9h19v3h-19zM1.500 14h21v3h-21zM4 17h2.600v5H4zM17.400 17H20v5h-2.600z" fill="${c}"/>`,
-  raccoon: (c, b) => `<path d="M3.500 2l5.500 3.300h6L20.500 2l1 8.500c0 6.500-5 11.500-9.500 11.500S2.500 17 2.500 10.500z" fill="${c}"/><path d="M3.200 11.500c2-4 6.300-3.300 8.800.6 2.500-3.900 6.800-4.600 8.800-.6-1 4.600-5.800 5.400-8.800 2.200-3 3.200-7.800 2.400-8.800-2.200z" fill="${b}"/><circle cx="8" cy="11.700" r="1.500" fill="${c}"/><circle cx="16" cy="11.700" r="1.500" fill="${c}"/><ellipse cx="12" cy="18.200" rx="1.900" ry="1.400" fill="${b}"/>`,
-  stacks: (c, b) => `<path d="M4 22L5 11h3.500l1 11zM10 22l1-8h3.500l1 8zM15.500 22l.8-6h3.500l1 6z" fill="${c}"/><circle cx="8.500" cy="6.800" r="2.300" fill="${c}"/><circle cx="12" cy="4.500" r="2.800" fill="${c}"/><circle cx="16.500" cy="5" r="3.200" fill="${c}"/><circle cx="20" cy="8" r="2" fill="${c}"/><path d="M5 13.500h4M11 16h4M16 18h4" stroke="${b}" stroke-width="1.200"/>`,
-  snow: c => `<path d="M6.500 13a4.500 4.500 0 0 1 .6-9 6 6 0 0 1 11.200 1.400A3.900 3.900 0 0 1 18 13z" fill="${c}"/>${st('M6.500 16.500v5M4.300 17.800l4.400 2.500M8.700 17.800l-4.400 2.500M15.500 16.500v5M13.300 17.800l4.400 2.500M17.700 17.800l-4.400 2.500', c, 1.5)}`,
-  bowl: (c, b) => `<path d="M1.500 11.500h21c0 6-4 10-10.500 10S1.500 17.500 1.500 11.500z" fill="${c}"/>${st('M7.500 9c-1.500-2 1.500-3 0-5.500M12 9c-1.500-2 1.500-3 0-5.500M16.500 9c-1.500-2 1.500-3 0-5.500', c, 1.7)}${st('M5 15c3 1.500 11 1.500 14 0', b, 1.2)}`,
-  pigeon: (c, b) => `<path d="M1.500 20.500c2.500-6.500 6-10 11-11 0-4 1.700-6.500 4.600-6.500 2.200 0 3.600 1.300 3.900 3.300l2.300 1.500-2.500.9c.2 7.800-3.800 11.300-9.800 11.300H7z" fill="${c}"/><circle cx="17.700" cy="6.300" r="1" fill="${b}"/>${st('M7 17.500c3.500.2 7-1.500 8.500-5', b, 1.3)}${st('M10.500 20v2.500M14 19.500v3', c, 1.4)}`,
-  sign: (c, b) => `<path d="M12 1.500c3 1.800 6 1.900 8.800.9C22.500 8.500 21.500 17 12 22.500 2.500 17 1.500 8.500 3.200 2.400 6 3.400 9 3.300 12 1.500z" fill="${c}"/><path d="M8 18.500L10.500 7h3L16 18.500c-1.200 1.200-2.500 2-4 2.700-1.500-.7-2.800-1.500-4-2.700z" fill="${b}"/>${st('M12 9v1.700M12 13v2M12 17.300v1.700', c, 1.2)}`,
-  grudge: c => `<path d="M1.500 5.500l9.500 5v3.200L1.500 9.500zM22.500 5.500l-9.500 5v3.200l9.500-4.200z" fill="${c}"/><circle cx="7" cy="14" r="1.900" fill="${c}"/><circle cx="17" cy="14" r="1.900" fill="${c}"/>${st('M6.500 20.500c3-2.800 8-2.800 11 0', c, 2.2)}`,
-  bridge: c => `<path d="M.5 15.500h23V18H.5zM5.500 5h2.400v16H5.500zM16.100 5h2.400v16h-2.400z" fill="${c}"/>${st('M1 14C4 12.500 5.800 9.500 6.700 5.800 8.500 11.800 15.500 11.800 17.300 5.800 18.200 9.500 20 12.500 23 14M10 11v4M12 11.500v4M14 11v4', c, 1.3)}`,
-  briefcase: (c, b) => `${st('M8.500 6.500V4h7v2.500', c, 2)}<rect x="1.500" y="6.500" width="21" height="14.500" rx="1.500" fill="${c}"/>${st('M1.500 13h8M14.500 13h8', b, 1.4)}<rect x="10" y="11.500" width="4" height="3.200" fill="${b}"/>`,
-  possum: (c, b) => `<circle cx="5" cy="5.500" r="3.600" fill="${c}"/><circle cx="19" cy="5.500" r="3.600" fill="${c}"/><circle cx="5" cy="5.500" r="1.700" fill="${b}"/><circle cx="19" cy="5.500" r="1.700" fill="${b}"/><path d="M3.500 9.500C5.500 4 18.500 4 20.500 9.500c0 5-5 9-8.500 13.200C8.500 18.500 3.500 14.500 3.500 9.500z" fill="${c}"/><ellipse cx="8.300" cy="10.800" rx="1.500" ry="2" fill="${b}"/><ellipse cx="15.700" cy="10.800" rx="1.500" ry="2" fill="${b}"/><circle cx="12" cy="19.800" r="1.400" fill="${b}"/>`,
-  manatee: (c, b) => `<path d="M1.500 12c0-5.500 4.500-8 9.500-8 5.500 0 8.500 3.500 9 7.500l2.300-1.500c1.500 2.500 1 6-2 7-1.500-.8-2.300-1.800-2.600-2.800-1.700 2.800-4.700 4.200-7.700 4.200L8.800 22 5.500 20.500l.5-3C3 16.800 1.500 14.800 1.500 12z" fill="${c}"/><circle cx="6.500" cy="9.500" r="1.100" fill="${b}"/>${st('M3 14.300c1.500.8 3 .8 4.200 0', b, 1.2)}`,
-  iguana: (c, b) => `<path d="M1.500 15.500C3 11 6 8.500 9.500 8L11 4.500l1.700 3L14.500 3.500 16 7.300 18.500 5l.5 4 3.500-.5-1.700 4c.7 5-2.300 9-6.800 9H9c-1.200-1.700-1.200-3.500 0-5H4z" fill="${c}"/><circle cx="8.300" cy="11.700" r="1.300" fill="${b}"/>${st('M4.500 14.600c2 0 3.500-.3 5-1', b, 1.1)}`,
-  wind: c => st('M1.500 8.500h12.500a3.200 3.200 0 1 0-3-4.300M1.500 13h17.500a3.200 3.200 0 1 1-3 4.300M1.500 17.500h8.500a2.400 2.400 0 1 1-2.200 3.300', c, 2.3),
-  elevator: (c, b) => `<path d="M4 22V8.500l3-4h.8V1.500h4.400v3h.8l3 4V22zM16.800 22v-9.500l5.200 3V22z" fill="${c}"/><path d="M8.700 7.500h2.600v2.800H8.700zM8 17h4v5H8z" fill="${b}"/>${st('M4 13h12', b, 1.1)}`,
-  mitten: (c, b) => `<path d="M4 17.500V9.500C4 4.500 6.800 1.500 10.300 1.500s6.200 3 6.200 8v2.700c1.300-2.500 5.700-2.700 5.400.8-.3 2.300-3 3.700-4.400 5.500z" fill="${c}"/><rect x="3.500" y="18.500" width="14.500" height="4" rx="1" fill="${c}"/>${st('M6.500 10.500l2.300 2.300 2.300-2.300 2.300 2.300', b, 1.2)}`,
-  slice: (c, b) => `<path d="M1 7C6.500 1.500 17.500 1.500 23 7L12 23z" fill="${c}"/>${st('M3.200 9.500c5-4 12.600-4 17.600 0', b, 1.5)}<circle cx="9" cy="11.500" r="1.700" fill="${b}"/><circle cx="14.700" cy="12.300" r="1.700" fill="${b}"/><circle cx="11.800" cy="17" r="1.500" fill="${b}"/>`,
-  spark: (c, b) => `<path d="M10 1h4v3.500h-4zM8.500 4.500h7V10h-7zM6.500 10.500h11v4h-11zM9 14.500h6V20H9z" fill="${c}"/>${st('M9 7h6', b, 1)}${st('M12 20v1.500M15 20v3h-4', c, 1.5)}${st('M4 19l2 1M3.500 22.500l2.500-.5M20 19l-2 1M20.500 22.500l-2.500-.5', c, 1.2)}`,
-  bubbler: (c, b) => `<path d="M3 12.500h18c0 3.500-2.500 5.500-6 5.700V22.500H9v-4.300c-3.500-.2-6-2.200-6-5.700z" fill="${c}"/>${st('M17.500 11C17.500 2.500 7.500 1.500 7 9', c, 2.2)}<path d="M15.800 8.500h3.400v4h-3.400z" fill="${c}"/>${st('M6 14.800h12', b, 1)}`,
-  gem: (c, b) => `<path d="M6 3h12l5 6.200L12 22 1 9.200z" fill="${c}"/>${st('M1.500 9.200h21M6 3l3 6.200L12 22M18 3l-3 6.200L12 22M9 9.200L12 3l3 6.200', b, 1.1)}`,
-  hat: (c, b) => `<path d="M.8 15.500c2.700 4.700 19.700 4.700 22.400 0 .4-2.300-2-2.500-4.300-1.300L17 6c-1-3-3.500-1.300-5-1.300S8 3 7 6l-1.900 8.200C2.800 13 .4 13.200.8 15.500z" fill="${c}"/><path d="M5.900 11.200c3.600 1.500 8.600 1.500 12.200 0l.5 2c-4.200 1.600-9 1.600-13.200 0z" fill="${b}"/>`,
-  flapjack: (c, b) => `<rect x="1.500" y="17" width="21" height="4.600" rx="2.300" fill="${c}"/><rect x="2.200" y="11.500" width="19.600" height="4.600" rx="2.300" fill="${c}"/><rect x="1.500" y="6" width="21" height="4.600" rx="2.300" fill="${c}"/><rect x="9" y="2" width="6" height="3.600" rx=".6" fill="${c}"/>${st('M17.500 8.500v5.500', b, 1.6)}`,
-  plug: c => `<path d="M7 1.500h2.500V7H7zM13 1.500h2.500V7H13zM4 7h14.500v4c0 4.500-3 7-7.200 7S4 15.500 4 11z" fill="${c}"/>${st('M11.300 17.500c0 6 10 5.500 10-1V9', c, 2.2)}`,
-  umbrella: c => `<path d="M1.500 12.500C1.500 6.500 6 3 12 3s10.500 3.500 10.500 9.500c-1.800-1.600-3.600-1.600-5.200 0-1.700-1.600-3.500-1.600-5.300 0-1.800-1.600-3.600-1.600-5.300 0-1.600-1.600-3.400-1.600-5.200 0z" fill="${c}"/>${st('M12 1.500v18a2.200 2.200 0 0 0 4.400 0', c, 1.7)}`,
-  drip: (c, b) => `<path d="M10.500 1c2.600 3.300 3.700 5 3.700 6.800a3.700 3.700 0 0 1-7.400 0C6.800 6 7.900 4.300 10.500 1zM2.500 13.500h16V17c0 3.300-2 5.500-5.200 5.500H7.700c-3.200 0-5.200-2.200-5.200-5.500z" fill="${c}"/>${st('M18.500 15h1.300a2.200 2.200 0 0 1 0 4.500h-1.800', c, 1.8)}`,
-  nose: (c, b) => `<path d="M9.500 1c.5 5-1.200 8-4.500 12.500-2 3 0 5.500 3 5 1.300 2 4.700 2 6.200.3 2.800.5 4.800-1.300 4.800-4.300V1z" fill="${c}"/>${st('M8.500 15.300c1-.8 2.300-.6 2.800.3', b, 1.4)}<path d="M9.500 19.500c1 1.300 1.500 1.900 1.500 2.700a1.500 1.500 0 0 1-3 0c0-.8.500-1.400 1.500-2.700z" fill="${c}"/>`,
-  neon: c => `${st('M4 21.500V9.500a4 4 0 0 1 4-4h6V1.800L21.500 8 14 14.200v-3.700H9v11z', c, 1.7)}<g fill="${c}"><circle cx="6.500" cy="18.800" r="1"/><circle cx="6.500" cy="15" r="1"/><circle cx="6.500" cy="11.200" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="13.800" cy="8" r="1"/><circle cx="17.600" cy="8" r="1"/></g>`,
-  clapper: (c, b) => `<rect x="2" y="10" width="20" height="12.500" rx="1" fill="${c}"/><path d="M1.500 7.300L20.500 1.200l1.100 3.500L2.600 10.800z" fill="${c}"/>${st('M6.500 6.500l2.300 1.700M11.300 5l2.300 1.700M16.200 3.400l2.300 1.700', b, 1.700)}${st('M5 14.500h14M5 18h8', b, 1.300)}`,
-  mirage: c => `<path d="M4.500 12.500a7.500 7.500 0 0 1 15 0z" fill="${c}"/>${st('M1.500 16c1.800-1.600 3.500-1.600 5.300 0s3.500 1.600 5.200 0 3.500-1.600 5.300 0 3.500 1.600 5.200 0M4 20.500c1.400-1.300 2.700-1.300 4 0s2.700 1.300 4 0 2.700-1.300 4 0 2.700 1.300 4 0', c, 1.8)}${st('M12 1v1.500M3.500 5l1.200 1M20.500 5l-1.200 1', c, 1.6)}`,
-};
-function crest(t, size = 40, cls = '') {
-  const T = TEAMS[t], c = second(T.c1, T.c2);
-  return `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${/stick/.test(cls) ? '<circle cx="24" cy="24" r="24" fill="#fff"/>' : ''}<circle cx="24" cy="24" r="${/stick/.test(cls) ? 22 : 24}" fill="${T.c1}"/><circle cx="24" cy="24" r="${/stick/.test(cls) ? 19.6 : 21.4}" fill="none" stroke="${c}" stroke-width="1.500"/><g transform="translate(${/stick/.test(cls) ? '11.5 11.5) scale(1.04' : '10.6 10.6) scale(1.117'})">${ICON[T.icon](c, T.c1)}</g></svg>`;
+const LOGO = {};
+const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f’']/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const TILE = 'M13 2h22a11 11 0 0 1 11 11v22a11 11 0 0 1-11 11H13A11 11 0 0 1 2 35V13A11 11 0 0 1 13 2Z', SHIELD = 'M5 4h38v21c0 10.500-8.500 16-19 19.700C13.500 41 5 35.500 5 25Z';
+const breadth = s => [...s].reduce((w, c) => w + ({ M: 1.07, W: 1.04, I: .41, L: .62, F: .62, E: .64, T: .64, J: .68 }[c] || .78), 0);     // letter widths in Bowlby One
+function mark(name, o, size, cls, pro) {
+  const own = LOGO[slug(name)], svg = x => `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${x}</svg>`;
+  if (own) return svg(`<rect width="48" height="48" rx="11" fill="#fff"/><image href="${own}" x="3" y="3" width="42" height="42"/>`);
+  const shape = pro ? TILE : SHIELD, base = pro ? 'M2 35h44a11 11 0 0 1-11 11H13A11 11 0 0 1 2 35Z' : 'M10.300 35.500h27.400C34.200 39.900 29.400 42.800 24 44.700 18.600 42.800 13.800 39.900 10.300 35.500Z';
+  const f = Math.min(pro ? 18 : 16, (pro ? 38 : 31.500) / breadth(o.abbr)), art = `<path d="${shape}" fill="${o.c1}"/><path d="${base}" fill="${contrast(o.c1, o.c2) > 1.250 ? o.c2 : on(o.c1)}"/><path d="${shape}" fill="none" stroke="#8fa3b0" stroke-opacity=".45"/>${size < 30 ? '' : `<text x="24" y="${(19 + f * .371).toFixed(1)}" text-anchor="middle" class="sh2" font-family="Bowlby One,Impact,Arial Black,sans-serif" font-size="${f.toFixed(1)}" fill="${on(o.c1)}">${o.abbr}</text>`}`;
+  return svg(/stick/.test(cls) ? `<path d="${shape}" fill="#fff" stroke="#fff" stroke-width="4"/><g transform="translate(2.400 2.400) scale(.9)">${art}</g>` : art);
 }
-const LETTERS = { 10: 'SM', 14: 'VO' };
-function shield(id, size = 40, cls = '') {
-  const J = JUNIORS[id], c = second(J.c1, J.c2), l = LETTERS[id] || J.name.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2), edge = /stick/.test(cls);
-  return `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${edge ? '<path d="M3 3h42v22c0 12-9.500 18-21 22C12.500 43 3 37 3 25z" fill="#fff"/>' : ''}<path d="M5 5h38v20c0 10.500-8.500 16-19 19.700C13.500 41 5 35.500 5 25z" fill="${J.c1}"/><path d="M7.800 7.800h32.400V25c0 8.800-7 13.500-16.200 16.800C14.800 38.500 7.800 33.800 7.800 25z" fill="none" stroke="${c}" stroke-width="1.500"/><text x="24" y="29.500" text-anchor="middle" class="sh2" font-size="${l.length > 1 ? 15.5 : 20}" fill="${c}">${l}</text></svg>`;
-}
+const crest = (t, size = 40, cls = '') => mark(full(t), TEAMS[t], size, cls, 1);
+const farmCrest = (t, size = 40, cls = '') => mark(farmFull(t), TEAMS[t].farm, size, cls, 1);
+const shield = (id, size = 40, cls = '') => mark(JUNIORS[id].name + ' ' + JUNIORS[id].nick, JUNIORS[id], size, cls, 0);
 const badge = (b, size) => !b ? '' : b[0] === 'team' ? crest(b[1], size) : shield(b[1], size);
 
 /* ============================================================
@@ -2327,7 +2409,7 @@ function play(pos, i, sel, c1, c2) {
   <path d="M12 32H348" stroke="${RED}" stroke-width="2.400"/><path d="M0 226H360" stroke="${BLUE}" stroke-width="8"/>${ring(92, 98)}${ring(268, 98)}<path d="M158 32a22 22 0 0 0 44 0Z" fill="#b5daf0" stroke="${RED}" stroke-width="1.600"/><path d="M168 32V20h24v12" fill="#e3ebf0" stroke="${RED}" stroke-width="2.400"/>
   ${D.foe ? `<path d="${D.foe}" fill="none" stroke="${foe}" stroke-width="2.400" stroke-dasharray="2 6" stroke-linecap="round"/>` : ''}${D.foes.map(X).join('')}${D.mates.map(O).join('')}${D.gk ? keeper(D.gk, D.us ? c1 : foe) : ''}
   ${D.p.map((ds, j) => `<g class="route${sel === j ? ' on' : sel != null ? ' off' : ''}">${ds.map(d => `<path d="${d}" class="line" marker-end="url(#tip${sel === j ? 'O' : 'B'})"/>`).join('')}</g>`).join('')}
-  ${D.gkme ? `<rect x="${me[0] - 19}" y="${me[1] - 12}" width="38" height="24" rx="7" fill="${c1}" stroke="#fff" stroke-width="2.500"/>` : `<circle cx="${me[0]}" cy="${me[1]}" r="14" fill="${c1}" stroke="#fff" stroke-width="2.500"/>`}<text x="${me[0]}" y="${me[1] + 5}" text-anchor="middle" class="me" fill="${second(c1, c2)}">${esc(G.p.num)}</text><circle cx="${D.puck[0]}" cy="${D.puck[1]}" r="5" fill="#0d1318" stroke="#fff" stroke-width="1.500"/></svg>`;
+  ${D.gkme ? `<rect x="${me[0] - 19}" y="${me[1] - 12}" width="38" height="24" rx="7" fill="${c1}" stroke="#fff" stroke-width="2.500"/>` : `<circle cx="${me[0]}" cy="${me[1]}" r="14" fill="${c1}" stroke="#fff" stroke-width="2.500"/>`}<text x="${me[0]}" y="${me[1] + 5}" text-anchor="middle" class="me" fill="${on(c1)}">${esc(G.p.num)}</text><circle cx="${D.puck[0]}" cy="${D.puck[1]}" r="5" fill="#0d1318" stroke="#fff" stroke-width="1.500"/></svg>`;
 }
 
 /* ============================================================
@@ -2353,7 +2435,7 @@ function medal(kind) {
   if (kind === 'star') return `<svg width="28" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 3l3 7.300 7.800.6-6 5 1.900 7.600L13 19.300l-6.700 4.200 1.900-7.600-6-5 7.800-.6z" fill="${g}"/></svg>`;
   return `<svg width="28" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M6 1h6l3 9H9zM20 1h-6l-3 9h6z" fill="${BLUE}"/><circle cx="13" cy="18" r="8.500" fill="${g}"/><circle cx="13" cy="18" r="5.500" fill="none" stroke="${d}" stroke-width="1.500"/></svg>`;
 }
-const medalFor = a => /^Kettle/.test(a) ? 'kettle' : /champion/i.test(a) ? 'cup' : /all-star|MVP|of the year|valuable/i.test(a) ? 'star' : 'ribbon';
+const medalFor = a => /^Kettle/.test(a) ? 'kettle' : /champion/i.test(a) ? 'cup' : /all-star|all-american|MVP|of the year|valuable/i.test(a) ? 'star' : 'ribbon';
 
 /* ============================================================
    SCREENS
@@ -2380,7 +2462,8 @@ const season = y => ssn(y).slice(2);
 /* ---------- colours follow the team ---------- */
 const NEUTRAL = { c1: '#1f4e79', c2: '#ffffff' };
 const inJuniors = () => G.lvl === 'J' || (G.step === 'mid' && G.S && G.S.jr);
-function side(h) { return h ? (h.lvl === 'P' ? TEAMS[h.t] : JUNIORS[h.t]) : !inJuniors() && G.team != null ? TEAMS[G.team] : G.jr ? JUNIORS[G.jr.id] : NEUTRAL; }
+const onTheFarm = () => G.step === 'mid' && G.tier === 6;
+function side(h) { return h ? (h.lvl !== 'P' ? JUNIORS[h.t] : h.farm ? TEAMS[h.t].farm : TEAMS[h.t]) : !inJuniors() && G.team != null ? (onTheFarm() ? TEAMS[G.team].farm : TEAMS[G.team]) : G.jr ? JUNIORS[G.jr.id] : NEUTRAL; }
 function paint(t) {
   const s = document.documentElement.style, o = on(t.c1);
   const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255], bg = '#' + m.slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
@@ -2418,17 +2501,45 @@ function startScreen() {
   </form>
   ${past.length ? `<section class="past"><h2>Past careers</h2><ul>${past.slice(0, 6).map(c => `<li><span><b>${esc(c.name)}</b><small>${POS[c.pos].name}, ${plur(c.yrs, 'season')}${c.rings ? `, ${plur(c.rings, 'Kettle')}` : ''}, ${c.teeth} teeth</small></span><span>${c.in ? 'Hall of Fame' : `${feet(c.leg)} feet short`}</span></li>`).join('')}</ul></section>` : ''}
   <details class="row"><summary><span>New to hockey?</span></summary><div class="in"><dl class="words">${WORDS.map(w => `<div><dt>${w[0]}</dt><dd>${w[1]}</dd></div>`).join('')}</dl></div></details>
-  <p class="fine">Every team, town rink, coach and trophy is made up. It isn’t connected to any real league.</p><p class="fine" id="offline"${offline ? '' : ' hidden'}>There’s a copy on this device, so it works without a connection.</p>${shareTag}
+  ${logoRow()}
+  <p class="fine">The teams are real. Everything else is made up: the players, the coaches, the trophies and the moose. It’s got nothing to do with the leagues, the clubs or the schools.</p><p class="fine" id="offline"${offline ? '' : ' hidden'}>There’s a copy on this device, so it works without a connection.</p>${shareTag}
   </div><div class="go"><div class="wrap"><button class="btn${live && !done ? ' quiet' : ''}" type="submit" form="new" id="begin">${live && !done ? 'Start a new career' : 'Start your career'}</button></div></div></main></div>`;
 }
 const WORDS = [['Juniors', 'Teenagers’ leagues, a long way from home. You live with a local family and see the country from a bus.'],
-  ['The farm team', 'Every big club owns a smaller one, in a smaller town, where you wait and get better.'], ['Two-way contract', 'You’re paid a lot when you’re up with the big club, and about a tenth of that when you’re on the farm.'],
+  ['College', 'It’s half as many games as juniors, against grown men with essays due. You have to wear a cage, so your teeth are safe.'], ['The farm team', 'Every big club owns a smaller one, in a smaller town, where you wait and get better.'], ['Two-way contract', 'You’re paid a lot when you’re up with the big club, and about a tenth of that when you’re on the farm.'],
   ['Waivers', 'If they want to send an experienced player down, every other team gets a day to take him first.'], ['48–27–9', 'Wins, losses, and losses in overtime. You get two points for a win and one for an overtime loss.'],
   ['Healthy scratch', 'You’re fit, but you’re not picked. You watch in a suit.'], ['Plus-minus', 'Goals scored while you were on the ice, minus goals let in. People argue about whether it means anything.'],
   ['No-trade clause', 'They can’t send you anywhere unless you say so.'], ['Enforcer', 'His job is to fight. There’s less of it every year.'], ['The Kettle', 'The league trophy. It’s a kettle.'],
   ['Wear', 'How battered you are. It brings on injuries and makes you age faster.'], ['Your rink', 'The ice at the top of the screen is your whole career. Good seasons move you up it, and the far net’s the Hall of Fame.']];
 /* on claude.ai this button opens the share menu; anywhere else it sends the link */
 const shareTag = window.claude ? '<claude-share hidden><button class="link" type="button">Share the game</button></claude-share>' : '<button class="link" type="button" data-do="share">Share the game</button>';
+
+/* ---------- your own logo files. They're matched to teams by name, shrunk, and kept on the device ---------- */
+const CLUBS = [...TEAMS.map(t => ({ lg: 'NHL', name: t.city, nick: t.name, abbr: t.abbr })), ...TEAMS.map(t => ({ lg: 'AHL', name: t.farm.name, nick: t.farm.nick, abbr: t.farm.abbr })), ...JUNIORS.map(j => ({ lg: j.lg, name: j.name, nick: j.nick, abbr: j.abbr }))].map(c => ({ ...c, key: slug(c.name + ' ' + c.nick) }));
+const shelf = (mode, f) => new Promise((ok, no) => {
+  const q = indexedDB.open('shift-work-logos', 1); q.onupgradeneeded = () => q.result.createObjectStore('logos'); q.onerror = () => no(q.error);
+  q.onsuccess = () => { const db = q.result, t = db.transaction('logos', mode), r = f(t.objectStore('logos')); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; };
+});
+async function fetchLogos() { try { const [keys, pics] = await Promise.all([shelf('readonly', s => s.getAllKeys()), shelf('readonly', s => s.getAll())]); keys.forEach((k, i) => { LOGO[k] = pics[i]; }); if (keys.length) render(); } catch { /* no storage here: the plain badges will do */ } }
+/* a nickname counts for most, then the place, then the letters. Two teams level means that it can't tell, so it asks */
+function whose(file) {
+  const has = slug(file.replace(/\.\w+$/, '').replace(/([a-z])([A-Z])/g, '$1 $2')).split('-'), all = x => { const w = slug(x).split('-'); return w.every(y => has.includes(y)) ? w.length : 0; }, lg = has.includes('lhjmq') ? 'QMJHL' : ['NHL', 'AHL', 'OHL', 'WHL', 'QMJHL', 'NCAA'].find(l => has.includes(l.toLowerCase()));
+  const l = CLUBS.map(c => { const n = all(c.nick), p = all(c.name), hit = (n && 10 + n) + (p && 5 + p) + (all(c.abbr) && 3); return [hit && hit + (c.lg === lg ? 4 : 0) + ({ NHL: .5, AHL: .2 }[c.lg] || 0), c]; }).sort((a, b) => b[0] - a[0]);
+  return l[0][0] > l[1][0] ? l[0][1] : null;
+}
+const shrink = file => new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const i = new Image(); i.onerror = no; i.onload = () => { const c = document.createElement('canvas'), z = 192, a = i.naturalWidth || z, b = i.naturalHeight || z, k = z / Math.max(a, b); c.width = c.height = z; c.getContext('2d').drawImage(i, (z - a * k) / 2, (z - b * k) / 2, a * k, b * k); ok(c.toDataURL('image/png')); }; i.src = r.result; }; r.readAsDataURL(file); });
+async function addLogos(files) {
+  let n = 0, bad = 0; UI.lost = UI.lost || [];
+  for (const f of files) { try { const pic = await shrink(f), c = whose(f.name); if (c) { await giveLogo(c.key, pic); n++; } else UI.lost.push({ name: f.name, pic }); } catch { bad++; } }
+  UI.added = [n ? `Added ${plur(n, 'logo')}.` : '', bad ? `${plur(bad, 'file')} couldn’t be opened.` : '', UI.lost.length ? 'I couldn’t tell whose these are:' : ''].filter(Boolean).join(' '); showLogos();
+}
+async function giveLogo(key, pic) { LOGO[key] = pic; try { await shelf('readwrite', s => s.put(pic, key)); } catch { /* it'll last until the page closes */ } }
+function showLogos() { UI.open.logos = true; const d = qs('[data-row=logos]'); if (d) d.outerHTML = logoRow(); }
+function logoRow() {
+  const n = Object.keys(LOGO).length, lost = UI.lost || [], pickTeam = i => `<select data-lost="${i}" aria-label="Whose logo is ${esc(lost[i].name)}?"><option value="">Pick a team</option>${['NHL', 'AHL', 'OHL', 'WHL', 'QMJHL', 'NCAA'].map(l => `<optgroup label="${l}">${CLUBS.filter(c => c.lg === l).sort((a, b) => a.key < b.key ? -1 : 1).map(c => `<option value="${c.key}">${esc(c.name)} ${esc(c.nick)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  return row('logos', 'Team logos', n ? `${n} of yours` : 'Plain badges', `<p>Every team’s got a plain badge in its own colours. If you’ve got logo files of your own, add them here and you’ll see those instead. Pick as many as you like at once.</p><p class="note">It goes by the file names, so “toronto-maple-leafs.png” is perfect. They stay on this device.</p>
+  <label class="btn quiet pickfile"><input type="file" id="logos" accept="image/*" multiple>Add logo files</label>${UI.added ? `<p class="added" role="status">${UI.added}</p>` : ''}${lost.map((x, i) => `<div class="lost"><img src="${x.pic}" width="44" height="44" alt=""><span>${esc(x.name)}</span>${pickTeam(i)}</div>`).join('')}${n ? '<button class="link" type="button" data-do="nologos">Go back to plain badges</button>' : ''}`);
+}
 
 /* ============================================================
    THE TOP OF THE GAME
@@ -2443,7 +2554,7 @@ function strip(grow) {
   <div class="where"><div class="wrap"><span>${iceWords(leg)}</span>${next ? `<span class="next">${next[1]} in ${Math.max(1, Math.ceil((next[0] - leg) * 1.78))} feet</span>` : ''}</div></div>`;
 }
 function hud(when) {
-  const p = G.p, J = G.jr && JUNIORS[G.jr.id], big = !inJuniors() && G.team != null, club = big ? (G.step === 'mid' && G.tier === 6 ? `${TEAMS[G.team].farm}, on the farm` : full(G.team)) : J ? `${J.name} ${J.nick}` : '';
+  const p = G.p, J = G.jr && JUNIORS[G.jr.id], big = !inJuniors() && G.team != null, club = big ? (onTheFarm() ? `${farmFull(G.team)}, on the farm` : full(G.team)) : J ? `${J.name} ${J.nick}` : '';
   return `<header class="hud"><div class="wrap"><div class="who">${snap(side(), G.step === 'mid' && G.face.eye ? { eye: 1 } : {})}<div><h1 id="top" tabindex="-1">${esc(p.name)}</h1>${club ? `<p>${club}</p>` : ''}<p>${P().name === 'Attacking defence' || P().name === 'Shutdown defence' ? 'Defence' : P().name}, ${p.age}, ${when}</p></div><div class="rate"><b>${Math.round(ovr())}</b>Rating</div></div>
   ${G.step === 'offer' ? '' : stats([[G.bank < 0 ? 'Owed' : 'Saved', brief(Math.abs(G.bank))], ['Coach', Math.round(G.coach)], ['Team', Math.round(G.room)], ['Family', Math.round(G.fam)], ['Wear', Math.round(G.mil), G.mil > 55]])}</div></header>${strip()}`;
 }
@@ -2480,8 +2591,8 @@ function decideScreen() {
   return `${hud(when)}<main class="wrap cols"><div class="main">${s === 'mid' ? halfway() : ''}${newsHTML()}${cardsHTML()}${trains && !left() && !ends ? planHTML() : ''}</div><aside class="side">${sideHTML()}</aside></main>${left() ? '' : goBar()}`;
 }
 function halfway() {
-  const S = G.S, farm = G.tier === 6, r = farm ? S.fres : S.res, x = { res: r }; tally(x); const T = TEAMS[G.team], big = S.gp ? `${plur(S.gp, 'game')}: ${shortStat(S.st)}` : '', small = S.gpF ? `${plur(S.gpF, 'game')} for ${T.farm}: ${shortStat(S.stF)}` : '';
-  const words = S.jr ? `You’ve played ${big}.` : farm ? (small ? `You’ve played ${small}.` : 'You haven’t played yet.') : G.tier === 5 && small ? `You’ve been up and down. That’s ${big} in ${T.city}, and ${small}.` : big ? `You’ve played ${big}.` : 'You haven’t played yet.';
+  const S = G.S, farm = G.tier === 6, r = farm ? S.fres : S.res, x = { res: r }; tally(x); const T = TEAMS[G.team], big = S.gp ? `${plur(S.gp, 'game')}: ${shortStat(S.st)}` : '', small = S.gpF ? `${plur(S.gpF, 'game')} for ${farmShort(G.team)}` : '';
+  const words = S.jr ? `You’ve played ${big}.` : farm ? (small ? `You’ve played ${small}: ${shortStat(S.stF)}.` : 'You haven’t played yet.') : G.tier === 5 && small ? `You’ve been up and down. That’s ${plur(S.gp, 'game')} for the ${T.name}${S.gp ? ` (${shortStat(S.st)})` : ''}, and ${small} (${shortStat(S.stF)}).` : big ? `You’ve played ${big}.` : 'You haven’t played yet.';
   return `<section class="half"><h2>${rec(x)}</h2>${bars(r)}<p>${words} ${S.note.map(esc).join(' ')}</p></section>`;
 }
 
@@ -2489,25 +2600,26 @@ function halfway() {
 function ratings(ch) {
   return `<ul class="att">${P().at.map(([k, l]) => { const v = Math.round(G.p.at[k]), d = ch ? ch[k] || 0 : 0; return `<li>${l}<i style="--v:${v}%"></i><b>${v}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d ? (d > 0 ? '+' : '−') + Math.abs(d) : ''}</em></li>`; }).join('')}</ul>`;
 }
-const RANK = [/^Kettle/, /^Playoff MVP/, /^Most valuable/, /^(Defence|Goalie|Defensive)/, /^First-team/, /^Olympic gold/, /^All-Star/, /^Rookie/, /^(Led|Top)/, /^Olympic/, /^Fan/, /^Comeback/, /^Most gent/, /^World Junior/, /^Thermos/, /^Junior/];
+const RANK = [/^Kettle/, /^Playoff MVP/, /^Most valuable/, /^(Defence|Goalie|Defensive)/, /^First-team/, /^Olympic gold/, /^All-Star/, /^Rookie/, /^(Led|Top)/, /^Olympic/, /^Fan/, /^Comeback/, /^Most gent/, /^World Junior/, /^(Thermos|Flask)/, /^(Junior|College|All-American)/];
 const rankOf = a => { const i = RANK.findIndex(r => r.test(a)); return i < 0 ? 99 : i; };
 const trophies = () => Object.entries(G.aw).sort((a, b) => rankOf(a[0]) - rankOf(b[0]));
 const trophyHTML = () => { const t = trophies(); return t.length ? `<ul class="tro">${t.map(([a, n]) => `<li>${medal(medalFor(a))}<span>${a}</span>${n > 1 ? `<b>×${n}</b>` : ''}</li>`).join('')}</ul>` : ''; };
 const list = l => `<dl class="sums">${l.map(([k, v]) => `<div${k === 'Saved' ? ' class="tot"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const finList = f => list(f.filter(x => Math.abs(x[1]) > .0004).map(([k, v]) => [k, money(v)]));
 function historyHTML() {
-  return `<table><thead><tr><th>Season</th><th>Team</th><th>Record</th><th>You</th><th>Grade</th></tr></thead><tbody>${[...G.hist].reverse().map(h => `<tr><td class="nw">${season(h.yr)}</td><td><span class="tm">${h.lvl === 'P' ? crest(h.t, 22) + (h.farm ? 'Farm' : TEAMS[h.t].abbr) : shield(h.t, 22)}</span></td><td class="nw">${rec(h)}</td><td>${h.farm ? shortStat(h.stF) : h.gp ? shortStat(h.st) : h.role}</td><td>${h.gr || '–'}</td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>Season</th><th>Team</th><th>Record</th><th>You</th><th>Grade</th></tr></thead><tbody>${[...G.hist].reverse().map(h => `<tr><td class="nw">${season(h.yr)}</td><td><span class="tm">${h.lvl === 'P' ? (h.farm ? farmCrest(h.t, 22) + 'Farm' : crest(h.t, 22) + TEAMS[h.t].abbr) : shield(h.t, 22) + JUNIORS[h.t].abbr}</span></td><td class="nw">${rec(h)}</td><td>${h.farm ? shortStat(h.stF) : h.gp ? shortStat(h.st) : h.role}</td><td>${h.gr || '–'}</td></tr>`).join('')}</tbody></table>`;
 }
 const trophyRow = () => { const t = trophies(); return t.length ? row('trophies', 'Trophies', t.reduce((s, x) => s + x[1], 0), trophyHTML()) : ''; };
 const seasonsRow = () => G.hist.length ? row('seasons', 'Every season', G.hist.length, historyHTML()) : '';
 const TEETH = n => n === 28 ? 'They’re all your own. The team’s taken a photo, for later.' : n > 25 ? 'You can still eat an apple, if you go in from the side.' : n > 21 ? 'You’ve started ordering the soup.' : n > 16 ? 'You whistle when you say “assist”.' : 'You’ve got a favourite tooth now.';
 const teethRow = () => row('teeth', 'Teeth', `${teethLeft()} of 28`, smile(G.gaps) + `<p class="note">${TEETH(teethLeft())}</p>`);
+const SUPPER = 'None, but supper’s included';
 function sideHTML() {
   const h = lastSeason(), c = G.con, isPro = !inJuniors() && c, gone = G.cards.some(x => ['cut', 'quiet'].includes(x.k) && !x.done), out = [];
   out.push(row('ratings', 'Ratings', Math.round(ovr()), ratings(h && !['offer', 'combine'].includes(G.step) ? h.ch : null)));
   if (G.step !== 'offer') out.push(teethRow());
   if (isPro && ['summer', 'mid'].includes(G.step)) out.push(row('contract', 'Contract', gone || c.left <= 0 ? 'None' : `${yrsOf(c.left)}, ${money(c.aav)}`, agentHTML()));
-  if (G.step !== 'offer') out.push(row('money', 'Money', `${money(Math.abs(G.bank))} ${G.bank < 0 ? 'owed' : 'saved'}`, list([['Fans', count(G.fame)], ...(inJuniors() && G.jr ? [['Allowance', `$${G.jr.wk} a week`]] : []), ...(G.fund > .01 ? [['In the binder', money(G.fund)]] : [])]) + (h && h.fin && G.step === 'summer' ? `<h3>Last season</h3>${finList(h.fin)}` : '')));
+  if (G.step !== 'offer') out.push(row('money', 'Money', `${money(Math.abs(G.bank))} ${G.bank < 0 ? 'owed' : 'saved'}`, list([['Fans', count(G.fame)], ...(inJuniors() && G.jr ? [['Allowance', isCol(G.jr) ? SUPPER : `$${G.jr.wk} a week`]] : []), ...(G.fund > .01 ? [['In the binder', money(G.fund)]] : [])]) + (h && h.fin && G.step === 'summer' ? `<h3>Last season</h3>${finList(h.fin)}` : '')));
   return out.join('') + trophyRow() + seasonsRow() + '<p class="foot"><button class="link" data-do="home">Title screen</button><span>Saved automatically</span></p>';
 }
 function agentHTML() {
@@ -2536,19 +2648,19 @@ function finalScreen() {
 const paper = () => `<div class="paper" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--d:${(i * 53) % 90 / 30}s;--t:${2.6 + (i * 29) % 20 / 10}s;--r:${(i * 71) % 360}deg;background:${['var(--on1)', 'var(--c2)', '#ffd84d'][i % 3]}"></i>`).join('')}</div>`;
 function gamesLine(h) {
   if (h.lvl === 'J') return h.gp ? `You played ${plur(h.gp, 'game')}, ${h.tier === 5 ? 'in and out of the team' : kind() === 'G' ? `as the ${h.role.toLowerCase()}` : `on the ${h.role.toLowerCase()}`}.` : 'You didn’t play.';
-  const T = TEAMS[h.t], up = h.gp ? `${plur(h.gp, 'game')} in ${T.city}` : '', dn = h.gpF ? `${plur(h.gpF, 'game')} in ${T.farm}` : '';
+  const up = h.gp ? `${plur(h.gp, 'game')} for the ${TEAMS[h.t].name}` : '', dn = h.gpF ? `${plur(h.gpF, 'game')} for ${farmShort(h.t)}` : '';
   if (h.farm) return `You played ${dn}${up ? `, and ${up}` : ''}.`;
   if (!up) return 'You didn’t play a game.';
   if (h.tier === 5) return dn ? `You played ${up}, and ${dn}.` : `You played ${plur(h.gp, 'game')}. You watched a lot of the others in a suit.`;
   return isG() ? `You played ${plur(h.gp, 'game')} as the ${h.role.toLowerCase()}.` : `You played ${plur(h.gp, 'game')}, mostly on the ${h.role.toLowerCase()}.`;
 }
 function reportScreen() {
-  const h = lastSeason(), pr = h.lvl === 'P', t = side(h), won = h.aw.includes(TITLE + ' champion'), s = h.farm ? h.stF : h.st, hl = headline(s), dv = pr && !h.farm && G.S.oth ? divTable(h.t) : null;
-  const name = h.farm ? `${TEAMS[h.t].farm}, on the farm` : pr ? full(h.t) : `${t.name} ${t.nick}`, place = h.farm ? `with ${full(h.t)}` : pr ? `${nth(h.place)} in the ${divName(h.t)}` : 'juniors', best = [...h.aw].sort((a, b) => rankOf(a) - rankOf(b)), grew = (h.yd * 1.78).toFixed(0);
-  return `<header class="rep"><div class="wrap"><div class="top">${pr ? crest(h.t, 58, 'stick') : shield(h.t, 58, 'stick')}<div><h1 id="top" tabindex="-1">${name}</h1><p>${ssn(h.yr)}, ${place}</p></div>${h.gr ? `<span class="stamp"><span class="vh">Your grade: </span>${h.gr}</span>` : ''}</div>
+  const h = lastSeason(), pr = h.lvl === 'P', t = side(h), won = h.aw.includes(TITLE + ' champion'), s = h.farm ? h.stF : h.st, hl = headline(s), dv = pr && !h.farm && G.S.oth ? divTable(h.t) : null, spot = dv ? dv.indexOf(h.t) + 1 : h.place;
+  const name = pr && !h.farm ? full(h.t) : `${t.name} ${t.nick}`, place = h.farm ? `farm team of the ${full(h.t)}` : pr ? `${nth(spot)} in the ${divName(h.t)}` : t.col ? 'college' : 'juniors', best = [...h.aw].sort((a, b) => rankOf(a) - rankOf(b)), grew = (h.yd * 1.78).toFixed(0);
+  return `<header class="rep"><div class="wrap"><div class="top">${(pr ? h.farm ? farmCrest : crest : shield)(h.t, 58, 'stick')}<div><h1 id="top" tabindex="-1">${name}</h1><p>${ssn(h.yr)}, ${place}</p></div>${h.gr ? `<span class="stamp"><span class="vh">Your grade: </span>${h.gr}</span>` : ''}</div>
   ${won ? `<div class="champ"><div><p class="rec">Kettle!</p><p class="end">You went ${rec(h)}, and then you won the lot.</p></div>${kettle(190)}</div>${paper()}` : `<p class="rec">${rec(h)}</p><p class="end">${h.end}</p>`}
   ${bars(h.res)}
-  ${pr && h.po.length ? `<ul class="po">${h.po.map((g, i) => `<li style="--i:${i}"><span>${g.r}</span><b>${g.won ? 'Beat' : 'Lost to'} ${TEAMS[g.o].city}</b><b>${g.us}–${g.them}</b></li>`).join('')}</ul>` : ''}</div></header>
+  ${pr && h.po.length ? `<ul class="po">${h.po.map((g, i) => `<li style="--i:${i}"><span>${g.r}</span><b>${g.won ? 'Beat' : 'Lost to'} ${TEAMS[g.o].short}</b><b>${g.us}–${g.them}</b></li>`).join('')}</ul>` : ''}</div></header>
   ${strip(true)}
   <main class="wrap cols"><div class="main">
   ${h.moment ? said('Overtime, game seven', h.moment.pick, h.moment.r) : ''}
@@ -2557,8 +2669,8 @@ function reportScreen() {
   ${best.length ? `<p class="hon">${medal(medalFor(best[0]))}<span>${best.join(', ')}</span></p>` : ''}
   ${newsHTML()}
   </div><aside class="side">${row('ratings', 'Rating', h.o0 === h.o1 ? h.o1 : `${h.o0} to ${h.o1}`, ratings(h.ch))}${teethRow()}
-  ${dv ? row('division', divName(h.t), nth(h.place), `<table><tbody>${dv.map(x => `<tr${x === h.t ? ' class="us"' : ''}><td><span class="tm">${crest(x, 24)}${TEAMS[x].city}</span></td><td class="nw">${recOf(x).join('–')}</td><td>${ptsOf(x)}</td></tr>`).join('')}</tbody></table>${won ? '' : `<p class="note">${full(h.champ)} won the ${TITLE}.</p>`}`) : ''}
-  ${row('money', 'Money', `${money(Math.abs(h.net))} ${h.net < 0 ? 'lost' : 'saved'}`, h.fin ? finList(h.fin) : list([['Allowance', money(h.pay)], ['Saved', money(h.net)]]))}</aside></main>
+  ${dv ? row('division', divName(h.t), nth(spot), `<table><tbody>${dv.map(x => `<tr${x === h.t ? ' class="us"' : ''}><td><span class="tm">${crest(x, 24)}${TEAMS[x].short}</span></td><td class="nw">${recOf(x).join('–')}</td><td>${ptsOf(x)}</td></tr>`).join('')}</tbody></table>${won ? '' : `<p class="note">The ${full(h.champ)} won the ${TITLE}.</p>`}`) : ''}
+  ${row('money', 'Money', `${money(Math.abs(h.net))} ${h.net < 0 ? 'lost' : 'saved'}`, h.fin ? finList(h.fin) : list(t.col ? [['Allowance', SUPPER]] : [['Allowance', money(h.pay)], ['Saved', money(h.net)]]))}</aside></main>
   <div class="go"><div class="wrap"><button class="btn" id="go" data-do="next">On to summer ${h.yr + 1}</button></div></div>`;
 }
 
@@ -2642,7 +2754,7 @@ function cardWords() {
 async function drawCard() {
   const cv = qs('#card'); if (!cv) return; const x = cv.getContext('2d'), W = 840, H = 1200, ps = proSeasons(), T = ps.length ? TEAMS[mainTeam()] : side(), c2 = second(T.c1, T.c2), o1 = on(T.c1);
   try { await Promise.all([document.fonts.load('90px "Bowlby One"'), document.fonts.load('700 30px "Work Sans"'), document.fonts.load('500 30px "Work Sans"')]); } catch { /* use the fallbacks */ }
-  const img = svg => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
+  const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }), img = svg => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')));
   const NUM = '"Bowlby One",Impact,sans-serif', TXT = '"Work Sans",Arial,sans-serif', fit = (t, f, max, font) => { do { x.font = font(f); f -= 2; } while (x.measureText(t).width > max && f > 12); };
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = T.c1; x.fillRect(26, 26, 788, 696);
   x.fillStyle = o1; x.textAlign = 'left'; fit(G.p.name, 62, 600, f => `${f}px ${NUM}`); x.fillText(G.p.name, 56, 116); x.font = `600 26px ${TXT}`; x.fillText(`${P().name}, ${spanOf()}`, 58, 158);
@@ -2654,7 +2766,7 @@ async function drawCard() {
   };
   await pic({ age: 16, gaps: isE() ? [6] : [], c1: first.c1, c2: first.c2 }, 56, 196, `${G.hist[0] ? G.hist[0].yr : G.yr}, ${isE() ? 27 : 28} teeth`);
   await pic({ age: G.p.age, gaps: G.gaps, scars: G.face.scars, nose: G.face.nose, beard: G.p.look % 3 === 0 ? 2 : G.p.age > 33 ? 1 : 0, c1: last.c1, c2: last.c2 }, 428, 196, `${G.hist.length ? lastSeason().yr + 1 : G.yr}, ${teethLeft()} teeth`);
-  const teams = [...new Set(ps.map(h => h.t))].slice(0, 9); let hx = 56; for (const t of teams) { const im = await img(crest(t, 132, 'stick').replace(/class="crest"/, '')); if (im) x.drawImage(im, hx, 664, 46, 46); hx += 56; }
+  const teams = [...new Set(ps.map(h => h.t))].slice(0, 9); let hx = 56; for (const t of teams) { const own = LOGO[slug(full(t))], im = await (own ? load(own) : img(crest(t, 132, 'stick').replace(/class="crest"/, '').replace('<text ', '<text font-weight="900" '))); if (own) { x.fillStyle = '#fff'; x.beginPath(); x.roundRect ? x.roundRect(hx, 664, 46, 46, 10) : x.rect(hx, 664, 46, 46); x.fill(); } if (im) own ? x.drawImage(im, hx + 3, 667, 40, 40) : x.drawImage(im, hx, 664, 46, 46); hx += 56; }
   const st_ = headline(careerTot()); st_.forEach((s, i) => { const cx = 26 + 788 / 4 * (i + .5); x.textAlign = 'center'; x.fillStyle = INK; fit(s[0], 50, 176, f => `700 ${f}px ${TXT}`); x.fillText(s[0], cx, 800); x.font = `500 21px ${TXT}`; x.fillStyle = '#54646f'; x.fillText(s[1], cx, 832); });
   x.fillStyle = '#dfe7eb'; x.fillRect(56, 860, 728, 2);
   x.textAlign = 'left'; x.fillStyle = INK; const tr = trophies().slice(0, 6).map(([a, n]) => (n > 1 ? `${n} × ` : '') + a); if (tr.length < 6) tr.push(careerWords()); if (tr.length < 6) tr.push(`${money(G.earn)} earned`);
@@ -2709,8 +2821,8 @@ function look(i) {
 /* and don't let the button sit on top of the choice */
 function clear() { const o = qs('.opt[aria-pressed=true]'), g = qs('.go'); if (!o || !g) return; const d = o.getBoundingClientRect().bottom + 12 - g.getBoundingClientRect().top; if (d > 0) scrollBy({ top: d, behavior: calm() ? 'auto' : 'smooth' }); }
 function keep() { if (G) store.set(SAVE, G); }
-/* careers saved before a story was taken out of the game should still open */
-function mend(s) { s.cards = (s.cards || []).filter(c => c.k !== 'ev' || CARD[c.id]); s.due = (s.due || []).filter(d => CARD[d[0]]); return s; }
+/* careers saved before the teams were real, or before a story was taken out of the game, should still open. The first kind get a copy kept, just in case */
+function mend(s) { if (!(s.v > 1)) { store.set(SAVE + '-before', s); renamed(s); } s.cards = (s.cards || []).filter(c => c.k !== 'ev' || CARD[c.id]); s.due = (s.due || []).filter(d => CARD[d[0]]); return s; }
 function remember() {
   if (G.fl.kept) return; G.fl.kept = 1;
   const l = store.get(PAST) || []; l.unshift({ name: G.p.name, pos: G.p.pos, yrs: proSeasons().length, leg: Math.round(G.leg * 10) / 10, in: G.hall.in, rings: G.rings, teeth: teethLeft() }); store.set(PAST, l.slice(0, 20));
@@ -2735,6 +2847,7 @@ const DO = {
   reopen(b) { UI.at = +b.dataset.c; render(); look(UI.at); },
   answer() { UI.told = true; render(true); },
   skip() { called(); },
+  async nologos() { for (const k in LOGO) delete LOGO[k]; UI.lost = []; UI.added = ''; try { await shelf('readwrite', s => s.clear()); } catch { /* nothing kept */ } showLogos(); },
   ask(b) { UI.ask = b.dataset.v || null; qs('.agent').outerHTML = agentHTML(); const f = qs('.agent button'); if (f) f.focus(); },
   quit() { go(() => { G.fl.quit = 'chose'; retire('chose'); }); },
   trade() { go(() => { const r = askTrade(); if (r) G.news.push({ t: 'You asked for a trade', c: '', r }); }); },
@@ -2761,6 +2874,8 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'logos' && t.files.length) { UI.added = 'Having a look…'; addLogos([...t.files]); showLogos(); return; }
+  if (t.dataset.lost != null && t.value) { const [x] = UI.lost.splice(+t.dataset.lost, 1); giveLogo(t.value, x.pic); UI.added = UI.lost.length ? 'Got it. Who are these?' : 'Got it.'; showLogos(); return; }
   if (t.name === 'pos') { UI.f.pos = t.value; qs('#blurb').textContent = POS[t.value].blurb; qs('#hero').innerHTML = heroArt(); qs('.lead').textContent = `One hockey career, from the junior bus to the Hall of Fame call. You start with ${t.value === 'E' ? 27 : 28} teeth.`; }
   if (t.name === 'plan') { G.plan = +t.value; keep(); qs('#planwords').textContent = PLAN.find(p => p[0] === G.plan)[2]; }
 });
@@ -2776,6 +2891,7 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ G, UI: { screen: UI.screen, f: UI.f, told: UI.told } }));
 const boot = d => { if (d && d.G && d.G.p) { G = mend(d.G); Object.assign(UI, d.UI || {}); } render(); };
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+fetchLogos();
 }
 </script>
 </body>

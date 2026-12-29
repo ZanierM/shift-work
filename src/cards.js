@@ -9,6 +9,8 @@ const green = () => lastSeason().lvl === 'J';                                 //
 const onFarm = () => { const h = lastSeason(); return h.lvl === 'P' && h.farm; };
 const upTop = () => { const h = lastSeason(); return h.lvl === 'P' && !h.farm && h.gp >= 20; };
 const posIs = (...a) => a.includes(G.p.pos);
+const staying = () => !(G.cards[0] && G.cards[0].col);                        // no college on the table, so it's another year in juniors
+const snowy = () => !(G.tier === 6 ? TEAMS[G.team].farm : TEAMS[G.team]).mild; // some of the league has never owned a shovel
 
 const CARDS = [
 
@@ -27,13 +29,13 @@ const CARDS = [
   { t: 'Get off and talk to it', p: .5, fx: { room: 5 }, y: { room: 5 }, yr: 'It looked at you, sighed and walked off into the trees. You haven’t paid for a coffee since.', nr: 'It took one step. You got back on the bus through a window.' },
   { t: 'Do your homework', fx: { mind: 1.5 }, r: 'You got through all of it. The moose is in two of the answers.' }] },
 
-{ id: 'math', ph: 'jr', cat: 'school', if: () => G.p.age < 18,
+{ id: 'math', ph: 'jr', cat: 'school', if: () => G.p.age < 18 && staying(),
   t: 'Grade eleven, by mail', x: 'The math exam’s on Thursday. So’s a game nine hours away. The team’s got you a tutor, and he’s the backup goalie.', o: [
   { t: 'Study with the goalie', fx: { mind: 2 }, r: 'You got 71. He got 94, and he had to explain to you what the 71 was out of.' },
   { t: 'Ask the coach for help', fx: { coach: 6 }, r: 'He did a whole practice paper himself, in the front seat, with his glasses on. He got 58.' },
   { t: 'Study under a blanket with a flashlight', fx: { mind: 1, fam: 5, mil: 1 }, r: 'You passed. You’ve never forgotten the quadratic formula, and you’ve never once needed it.' }] },
 
-{ id: 'flood', ph: 'jr', cat: 'rink',
+{ id: 'flood', ph: 'jr', cat: 'rink', if: staying,
   t: 'The guy who drives the ice machine', x: 'He gets to the rink at five in the morning. If you help him, he says, you can have the ice to yourself until six. He says he’s never offered that to anyone before, and he sounds surprised to be doing it now.', o: [
   { t: 'Be there every morning', fx: { skill: 3, mil: 3 }, r: 'You had a hundred mornings of perfect ice, with nobody on it but you and a man eating an egg sandwich.' },
   { t: 'Go on Saturdays', fx: { skill: 1.5, fam: 2 }, r: 'In March he let you drive it. You’ve paid for the door.' },
@@ -45,25 +47,25 @@ const CARDS = [
   { t: 'Cut the town’s grass', fx: { c: -.0031, fam: 4, mil: 1 }, r: 'It’s fifteen dollars an hour. You think of the whole park as eight sticks.' },
   { t: 'Glue two halves together', fx: { form: 1.5 }, r: 'It’s lasted longer than any of the new ones. It’s also about four inches longer.' }] },
 
-{ id: 'bag', ph: 'jr', cat: 'gear',
+{ id: 'bag', ph: 'jr', cat: 'gear', if: staying,
   t: 'Your hockey bag', x: 'The {host} have asked, very nicely, if it could live outside. It’s been on the porch since Tuesday. Raccoons have been to look at it, and gone away again.', o: [
   { t: 'Wash everything', fx: { fam: 6, form: -1 }, r: 'It took five loads. You lost the next game. You can’t prove it was that.' },
   { t: 'Leave it. You’re winning', fx: { room: 6, fam: -4 }, r: 'You won nine in a row. There’s a dead plant beside it.' },
   { t: 'Hang it in their garage', fx: { fam: 2, room: 2 }, r: 'Their car smells like you now. They say they’ve got used to it, the way you get used to a cousin.' }] },
 
-{ id: 'wannago', ph: 'jr', cat: 'ice', if: () => !isE() && !isG(),
+{ id: 'wannago', ph: 'jr', cat: 'ice', if: () => !isE() && !isG() && staying(),
   t: 'He’d like to know if you want to go', x: 'He’s six foot four, he’s from Estevan, and he asked very politely. Your gloves are still on. His aren’t.', o: [
   { t: 'Drop yours', p: .42, fx: { tough: 3, room: 6 }, y: { fame: 1.25 }, n: { tooth: 1 }, yr: 'You landed one. It was an accident, and you’ve never told anyone that.', nr: 'You lost. You lost a tooth, too, and he helped you look for it.' },
   { t: 'Say “no, thank you”', fx: { mind: 1.5 }, r: 'He said “no worries” and went to ask somebody else.' },
   { t: 'Ask him what it’s about', fx: { coach: 3 }, r: 'He had to think. By the time he’d remembered, the referee had got there.' }] },
 
-{ id: 'bears', ph: 'jr', cat: 'fame',
-  t: 'Teddy bear night', x: 'Every December the crowd throws teddy bears on the ice when {team} score their first goal. The team needs a poster for it. They want you buried in bears up to the neck, and it’s August.', o: [
+{ id: 'bears', ph: 'jr', cat: 'fame', if: staying,
+  t: 'Teddy bear night', x: 'Every December the crowd throws teddy bears on the ice when the {team} score their first goal. The team needs a poster for it. They want you buried in bears up to the neck, and it’s August.', o: [
   { t: 'Get in the bears', fx: { fame: 1.4, fam: 3 }, r: 'You were in there for two hours. They had to find you by the hair.' },
   { t: 'Suggest the backup goalie', fx: { room: 5 }, r: 'He loved it. He’s asked if he can do it again. He’s asked if he can keep some.' },
   { t: 'Promise them a first-minute goal', p: .45, fx: { fame: 1.15 }, y: { fame: 1.3, room: 4 }, n: { room: 2 }, yr: 'It went in after 40 seconds. You were hit in the face by about nine hundred bears.', nr: 'It was nothing–nothing for 51 minutes. Four thousand people sat there, holding bears.' }] },
 
-{ id: 'ministicks', ph: 'jr', cat: 'home',
+{ id: 'ministicks', ph: 'jr', cat: 'home', if: staying,
   t: 'Mini-sticks in the basement', x: 'The {host}’ youngest is six. He’d like a game. He’s got a laundry basket for a net, and he says he’s never lost.', o: [
   { t: 'Let him win', fx: { fam: 7 }, r: 'It was 44–3. He’s told his whole class. He’s told your coach.' },
   { t: 'Play properly', fx: { skill: 1.5, fam: -2 }, r: 'You won. He’s wanted a rematch every day since, and he’s getting better.' },
@@ -81,7 +83,7 @@ const CARDS = [
   { t: 'Get in a hot tub', fx: { fame: 1.45, room: 7, coach: -4 }, r: 'You’re not allowed back in the mall. You are on the mall’s website, though.' },
   { t: 'Help the phone case man', fx: { c: -.0004, mind: 1 }, r: 'You sold thirty-one. He’s offered you Saturdays.' }] },
 
-{ id: 'brochure', ph: 'jr', cat: 'school', once: 1,
+{ id: 'brochure', ph: 'jr', cat: 'school', once: 1, if: () => G.jrY === 0,
   t: 'A man with a brochure', x: 'He’s from a university in Maine. You’d play on weekends, study all week and live in a building with a climbing wall. He’s given your mom a mug.', o: [
   { t: 'Tell him you’re staying in juniors', fx: { room: 5, coach: 4 }, r: 'He was very nice about it. Your mom’s kept the mug.' },
   { t: 'Think about it, out loud', fx: { coach: 5, room: -4 }, r: 'Word got back to the coach. You’ve suddenly got a much better seat on the bus.' },
@@ -99,13 +101,13 @@ const CARDS = [
   { t: 'Let it go', fx: { mind: 2.5, form: -1 }, r: 'You lost. It was to a good team, but still.' },
   { t: 'Find another trainer', p: .5, fx: { room: 2 }, y: { form: 2.5 }, n: { form: -.5 }, yr: 'You sat beside the bus driver and won 7–1. He has to come to everything now.', nr: 'You sat beside the bus driver. You lost, and then he got lost.' }] },
 
-{ id: 'french', ph: 'jr', cat: 'home', w: 14, once: 1, if: () => G.jr && [4, 14].includes(G.jr.id),
+{ id: 'french', ph: 'jr', cat: 'home', w: 14, once: 1, if: () => G.jr && JUNIORS[G.jr.id].fr && staying(),
   t: 'You don’t speak any French', x: 'Everybody in {jr} does, and they’re very kind about it. You’ve had the same lunch for three weeks, because it’s the only one you can say.', o: [
   { t: 'Take lessons', fx: { mind: 2.5, room: 6, flag: { french: 1 } }, r: 'By Christmas you could argue with the referee. He said your grammar was better than your slashing.' },
   { t: 'Get by on pointing', fx: { room: 4 }, r: 'You pointed at the soup and got a haircut.' },
   { t: 'Learn the swearing first', fx: { room: 9, fam: -2 }, r: 'It’s nearly all to do with church furniture. The {host} had to sit down.' }] },
 
-{ id: 'heater', ph: 'jr', cat: 'rink',
+{ id: 'heater', ph: 'jr', cat: 'rink', if: staying,
   t: 'The coldest rink in the league', x: 'It’s minus 31 outside, and it’s colder in the rink. There’s one heater, and it’s pointed at a curling trophy.', o: [
   { t: 'Toughen up', fx: { tough: 3, mil: 1 }, r: 'You did the warm-up in short sleeves. You couldn’t feel your hands until Sudbury.' },
   { t: 'Stand near the trophy', fx: { mil: -1, room: 5 }, r: 'By the third period there were eleven of you there. Somebody’d brought marshmallows.' },
@@ -129,13 +131,13 @@ const CARDS = [
   { t: 'Use a sled', fx: { mind: 2, room: 3 }, r: 'Nobody spoke for some time. They’ve been carrying that bucket since 1974.' },
   { t: 'Take four out every week', fx: { room: 4, form: 1, coach: -3 }, r: 'By March it weighed nothing at all. In April they found your closet.' }] },
 
-{ id: 'christmas', ph: 'jr', cat: 'folks',
+{ id: 'christmas', ph: 'jr', cat: 'folks', if: staying,
   t: 'Two days off at Christmas', x: 'It’s nineteen hours home and nineteen hours back. That gives you ten hours there, and you’d be asleep for eight of them.', o: [
   { t: 'Go home', fx: { fam: 11, mil: 2 }, r: 'You had a hug, a plate of turkey and a nap, and then you got back in the car.' },
   { t: 'Stay with the {host}', fx: { fam: 4, mil: -2 }, r: 'They’d made you a stocking. It had your name on it, and there was a mouthguard in the toe.' },
   { t: 'Stay and skate', fx: { skill: 2.5, fam: -4 }, r: 'You had the rink to yourself all day. Somebody’d left the scoreboard on. It said “MERRY XMAS HOME 0 VISITORS 0”.' }] },
 
-{ id: 'anthem', ph: 'jr', cat: 'rink',
+{ id: 'anthem', ph: 'jr', cat: 'rink', if: staying,
   t: 'Nobody’s here to sing the anthem', x: 'She’s stuck behind a snowplow. The owner’s got the microphone, and he’s coming along the bench with it.', o: [
   { t: 'Sing', p: .42, fx: { room: 6 }, y: { fame: 1.5 }, n: { fame: 1.2 }, yr: 'It turns out you can sing. Nobody knew, and that includes you. A few people cried, and then you lost 5–1.', nr: 'You started too high. By the end, only the dogs were following it.' },
   { t: 'Get the crowd to do it', fx: { coach: 4, fame: 1.15 }, r: 'Two thousand people sang it in about six keys. It was the best one all year.' },
@@ -535,7 +537,7 @@ const CARDS = [
   { t: 'Tell him it’s just another Tuesday', fx: { room: 5, form: 1 }, r: 'He stopped nine in a row. He’s never going to talk about anything else, and why should he?' },
   { t: 'Ask him about your taxes', fx: { c: -.04, mind: 1 }, r: 'It calmed him right down. It turns out you can claim your sticks.' }] },
 
-{ id: 'storm', ph: 'mid', cat: 'weather',
+{ id: 'storm', ph: 'mid', cat: 'weather', if: snowy,
   t: 'It’s snowed sixty centimetres', x: 'Nine hundred people have made it to the rink. Some of them came on skis. They’ve been told to sit wherever they like, and they’re all in the front row.', o: [
   { t: 'Put on a show for them', fx: { form: 1.5, fame: 1.2 }, r: 'You could hear every word. A woman in row two was right about your left skate.' },
   { t: 'Thank them one by one', fx: { fame: 1.4, fam: 2, mil: 1 }, r: 'It took until one in the morning. Then you helped push out three hundred cars.' },
@@ -595,7 +597,7 @@ const CARDS = [
   { t: 'Phone Bev', fx: { form: 1.5, coach: -3 }, r: 'It was her. She says that it’s like stirring soup, and you’ve got to do it now and then.' },
   { t: 'Turn everything off', fx: { form: 1, fam: 5 }, r: 'You read an entire book. You won’t shut up about the book.' }] },
 
-{ id: 'nap', ph: 'mid', also: 'midf', cat: 'home',
+{ id: 'nap', ph: 'mid', also: 'midf', cat: 'home', if: snowy,
   t: 'Your pre-game nap', x: 'It’s from half past one until quarter past three, and it’s sacred. Your neighbour’s bought a snowblower.', o: [
   { t: 'Have a quiet word', fx: { form: -.5, fam: 1 }, r: 'He was very sorry. He does it at five in the morning now.' },
   { t: 'Shovel his driveway for him', fx: { phys: 1.5, fam: 4, mil: 1 }, r: 'He thinks you’re wonderful. So does the rest of the street, and that’s eleven driveways.' },
@@ -636,7 +638,7 @@ const CARDS = [
   { t: 'Take some of their tape', fx: { room: 8 }, r: 'They’ve sent your new team a bill. It’s itemized.' },
   { t: 'Play the game of your life', p: .5, y: { form: 2, fame: 1.3 }, n: { form: -.5 }, yr: 'You were the best one out there. You didn’t celebrate. You just did a bit of a lap.', nr: 'You made a lovely pass, right on the tape. It was to somebody on your old team.' }] },
 
-{ id: 'tuesdays', ph: 'mid', also: 'midf', cat: 'home',
+{ id: 'tuesdays', ph: 'mid', also: 'midf', cat: 'home', if: snowy,
   t: 'Your neighbour’s flooded his yard', x: 'He’s built a rink out there. It’s got boards and lights, and a bench for one. He’s 54, and he’s wondering if you’re ever free on a Tuesday.', o: [
   { t: 'Go on Tuesday', fx: { fam: 5, form: 1 }, r: 'He beat you to the first one and celebrated for four minutes. His wife came out to see if he was all right.' },
   { t: 'Go every Tuesday', fx: { skill: 2, mil: 2, room: -1 }, r: 'There are nine of you now. Two came from the next town. None of them have ever asked what you do.' },
@@ -717,7 +719,7 @@ const CARDS = [
 /* ============================================================
    JANUARY, ON THE FARM
    ============================================================ */
-{ id: 'lizard', ph: 'midf', cat: 'home', w: 5, once: 1,
+{ id: 'lizard', ph: 'midf', cat: 'home', w: 5, once: 1, if: () => TEAMS[G.team].farm.trip > 0,
   t: 'Your roommate’s been called up', x: 'It was two in the morning. He’s left you a note, half a lasagna and a lizard. The note’s about the lizard.', o: [
   { t: 'Look after the lizard', fx: { fam: 4, mind: 1 }, r: 'He eats better than you do. You’ve started having what he’s having.' },
   { t: 'Eat the lasagna', fx: { form: 1.5 }, r: 'It was for the lizard.' },
@@ -732,7 +734,7 @@ const CARDS = [
   { t: 'Wear it with pride', fx: { fame: 1.4, room: 5 }, r: 'Yours went for $340. The man’s getting married in it.' },
   { t: 'Bleed on it', fx: { tough: 2.5, fame: 1.2, mil: 1 }, r: 'It went for $900. They’ve asked if you could do that every week.' },
   { t: 'Buy it yourself', fx: { c: .0004, fam: 5 }, r: 'You gave it to your mom. She wears it in bed. She says that it’s airy.' }] },
-{ id: 'chickens', ph: 'midf', cat: 'bus',
+{ id: 'chickens', ph: 'midf', cat: 'bus', if: snowy,
   t: 'The bus has broken down', x: 'You’re forty kilometres from {farm}, and it’s minus 29. The driver’s standing in the headlights, holding a piece of the engine.', o: [
   { t: 'Walk to the last gas station', fx: { room: 9, tough: 2, mil: 2 }, r: 'You came back with forty coffees. You’ll never have to carry your own bag on that bus again.' },
   { t: 'Burn some sticks to keep warm', fx: { mind: 1.5, room: 4 }, r: 'They’re carbon. They don’t burn. It’s the sort of thing that you only learn down here.' },
@@ -787,9 +789,11 @@ const LINES = {
   teeth: ['{x} teeth went in one night. You were back on the ice by the third period.', '{x} teeth went at once. A linesman found them all, and gave them back to you in a paper cup.', '{x} teeth went in the same shift. You’ve got a lisp, and nobody’s dared to mention it.'],
   nose: ['You broke your nose. It points at the penalty box now.', 'You broke your nose, and the trainer put it back more or less where he’d found it.', 'Somebody’s elbow moved your nose. Your mom would like to know if it’ll go back.'],
   sentback: ['You lasted until the final cuts. Then they shook your hand and sent you back to {x}.', 'They’ve sent you back to {x} for another year. It happens to nearly everybody your age, and everybody says so, in the same voice.', 'You were the youngest one there. They sent you back to {x} with a bag of free tape.'],
+  sentcol: ['You lasted until the final cuts. They shook your hand on the Tuesday, and by the Thursday you were at {x}, in a lecture about rocks.', 'They’ve sent you off to {x} with a bag of free tape. You’re the only person in your building with a bag of free tape.'],
+  campus: ['You passed everything, including a course on the history of glue.', 'You live in a building with a climbing wall. You’ve been up it once, to get a frisbee.', 'You wrote an essay about ice. You got a B. The professor said that you were too close to it.', 'There’s a band at the games. The tuba player’s started the goal song early a few times, and you’ve felt terrible for him.', 'The students’ section has found out your middle name.', 'Your roommate’s doing physics. He’s explained to you why you fall over.'],
   claimed: ['They tried to sneak you down to the farm, and {x} claimed you off waivers. You found out at breakfast.', 'Any team could have had you for nothing, and {x} put their hand up. You’ve decided that it’s a compliment.'],
-  cleared: ['You cleared waivers, which sounds like good news. It means that every team in the league could have had you for nothing. You’re in {x}.', 'They put you on waivers at noon. By noon the next day nobody’d claimed you, so it’s {x}.'],
-  down: ['They sent you down to {x}. It was one phone call, and most of your pay.', 'You’re back in {x}. You’d only just found the good parking spot.', 'The coach asked if you had a minute. It’s never about anything nice. You’re in {x}.'],
+  cleared: ['You cleared waivers, which sounds like good news. It means that every team in the league could have had you for nothing. You’re with {x} now.', 'They put you on waivers at noon. By noon the next day nobody’d claimed you, so it’s {x}.'],
+  down: ['They sent you down to {x}. It was one phone call, and most of your pay.', 'You’re back with {x}. You’d only just found the good parking spot.', 'The coach asked if you had a minute. It’s never about anything nice. You’re with {x} now.'],
   madeit: ['You’ve made the team. The coach said “see you tomorrow”. That was all he said, and you’ve never heard anything so good.', 'You made the team in {x}. You phoned your mom from inside a supply closet.', 'They’ve told you to find an apartment in {x}. That’s how they let you know.'],
   hurt0: ['You can still turn right. You’ve been doing practice in big circles.', 'The trainer says that you’ll live. He says that to everybody, and he’s been right so far.', 'It’s purple in the middle and green around the outside. The trainer’s taken a picture for his wall.', 'You’ve told the trainer that it’s fine. He was pressing it at the time, so he knows.'],
   hurt1: ['The X-ray’s up on the wall. Nobody’s said anything yet, and one of them’s a doctor.', 'The team’s calling it a “body injury”. They don’t like to give much away.', 'The doctor said “hmm”. Then she fetched another doctor, and he said it as well.', 'You’ve been given a brace. It’s got nineteen straps, and there weren’t any instructions.'],
@@ -798,6 +802,9 @@ const LINES = {
   sit: ['You rode a stationary bike in a room without windows. You were nearly right when you came back.', 'You were back before you were better. It was fine as long as nobody bumped you, and everybody bumped you.', 'You sat in the press box with a hot dog. You’ve got a lot of opinions now.'],
   full: ['It healed properly. The trainer’s never seen that before, and he’s asked if he can keep the X-ray.', 'You waited. The guy who had your spot did well, and he’s been really nice about it, which doesn’t help.', 'You came back as good as new. You came back as good as before, anyway.'],
   call: ['It’s the big club. Somebody’s broken a thumb. Can you be in {x} by seven tonight?', '“Pack a suit,” he says. You’re going up to {x}. You’ve only got one suit, and it’s on the floor.', 'A man you’ve never met says that you’re playing in {x} tonight. He can’t talk. He’s got to phone somebody else and tell them that they aren’t.'],
+  callnear: ['It’s the big club. Somebody’s broken a thumb, and they need you by seven tonight. You can nearly see their rink from your kitchen.', '“Pack a suit,” he says. You’re going up to {x}. It’s just down the road, and it’s ten times the money.'],
+  walked: ['You were there by ten past two, and nobody else was until nine. You’d brought your own towel.', 'You’d driven past the place every day for months. It’s a lot bigger when you’re allowed in.'],
+  flew: ['You were at the airport before it was open. You had the middle seat, and you’ve never been so happy in one.', 'It took two planes. You were in {x} by four, and your sticks were in Denver.'],
   drove: ['You did it on two coffees and a bag of chips. You were in {x} by noon, in the wrong parking lot.', 'You got to {x} so early that you had to wait for somebody to unlock the rink.'],
   next: ['He went into the boards and he hasn’t got up yet. The coach is walking along the bench, reading the backs of sweaters.', 'He stepped on a puck in the warm-up. The coach has asked if you’ve eaten.', 'The coach tapped you on the shoulder. He’s never done that before. You thought it was the water guy.'],
   scratch: ['It means that there’s nothing wrong with you except how you’ve been playing. {x}’s got your spot.', 'You’ll be up in the press box, in a suit. {x}’s in. The coach says that you’ll “see it better from up there”.', 'The lineup’s on the door, and {x}’s on it. You’ve read it from the top, and you’ve read it from the bottom.'],

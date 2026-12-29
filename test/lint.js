@@ -4,4 +4,8 @@ const end=/[.!?]”?$/, chk=(id,k,s,full)=>{ if(typeof s==='function'){ return }
 for(const c of F.CARDS){ chk(c.id,'title',c.t,false); chk(c.id,'text',c.x,true); if(c.o.length!==3) out.push([c.id,'options',c.o.length]); for(const o of c.o){ chk(c.id,'opt',o.t,false); if(o.p!=null){ chk(c.id,'yr',o.yr,true); chk(c.id,'nr',o.nr,true); if(o.r) out.push([c.id,'has r and p']) } else { chk(c.id,'r',o.r,true); if(o.yr||o.nr||o.y||o.n) out.push([c.id,'odds text without odds',o.t]) } } }
 for(const p in F.FINALS) for(const f of F.FINALS[p]){ chk(p,'final',f.x,true); for(const o of f.o){ chk(p,'fopt',o.t,false); chk(p,'y',o.y,true); chk(p,'n',o.n,true); if(!F.POS[p].at.some(a=>a[0]===o.k)) out.push([p,'no such skill',o.k]) } }
 for(const k in F.LINES) for(const s of F.LINES[k]) chk('LINES',k,s,true);
-out.forEach(x=>console.log(x.join(' | '))); console.log('sentences checked:',all.length,'words:',all.join(' ').split(/\s+/).length,'problems:',out.length);
+/* and in the team lists: every number used once with no gaps, eight teams to a division, proper colours, and no two teams with one name */
+const each=[...F.TEAMS.map(t=>[t.city+' '+t.name,t]),...F.TEAMS.map(t=>[t.farm.name+' '+t.farm.nick,t.farm]),...F.JUNIORS.map(j=>[j.name+' '+j.nick,j])];
+for(const l of [F.TEAMS,F.JUNIORS]) l.forEach((t,i)=>{ if(t.id!==i) out.push(['teams','number out of place',t.id,i]) }); for(const d of [0,1,2,3]) if(F.TEAMS.filter(t=>t.dv===d).length!==8) out.push(['teams','division '+d+' isn’t eight']);
+for(const [n,t] of each){ if(![t.c1,t.c2].every(c=>/^#[0-9A-F]{6}$/i.test(c))) out.push(['teams',n,'colour',t.c1,t.c2]); if(!/^[A-Z]{2,4}$/.test(t.abbr)) out.push(['teams',n,'letters',t.abbr]) } if(new Set(each.map(x=>x[0])).size!==each.length) out.push(['teams','two with one name']);
+out.forEach(x=>console.log(x.join(' | '))); console.log('teams checked:',each.length,'sentences checked:',all.length,'words:',all.join(' ').split(/\s+/).length,'problems:',out.length);

@@ -94,7 +94,7 @@ function loseTeeth(n) {
 /* ---------- a new career ---------- */
 function newGame(o) {
   G = {
-    v: 1, r: (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0,
+    v: 2, r: (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0,
     step: 'offer', yr: 2027, lvl: 'J',
     p: { name: o.name, num: o.num, pos: o.pos, age: 16, at: {}, cap: {}, stars: 3, look: o.look || 0 },
     coach: 50, room: 50, fam: 64, mil: 2, fame: 240, bank: .0003, fund: 0,
@@ -172,10 +172,10 @@ function statLine(rel, gp, t, lvl) {
     return { gp, gs: gp, sa, sv: Math.round(sa * pc), so: pois(gp * clamp(.045 + (rel - 76) * .0036, .004, .16)) };
   }
   const k = { C: 1, W: .97, OD: .72, DD: .27, E: .085 }[pos], gs = { C: .37, W: .52, OD: .2, DD: .16, E: .5 }[pos], sh = lvl === 'P' ? share(t) : 1;
-  const tot = interp(PPG, rel) * k * (.55 + .45 * sh) * (lvl === 'J' ? 1.42 : lvl === 'F' ? 1.08 : 1) * gp;
+  const tot = interp(PPG, rel) * k * (.55 + .45 * sh) * (lvl === 'J' ? 1.42 : lvl === 'C' ? 1.2 : lvl === 'F' ? 1.08 : 1) * gp;
   const min = lvl === 'P' ? TOI[kind()][Math.min(t, 5)] : { F: 18, D: 22, E: 8 }[kind()];
   return { gp, g: pois(n(tot * gs, .08)), a: pois(n(tot * (1 - gs), .06)), pm: Math.round(gauss((rel - 76.5) * .85 * sh + ((G.S && G.S.str || 50) - 50) * .7, 6) * gp / 84),
-    pim: Math.round(n(gp * { C: .34, W: .42, OD: .5, DD: .78, E: 2.35 }[pos], .15)), ft: pois(gp * { C: .008, W: .018, OD: .014, DD: .05, E: .19 }[pos]),
+    pim: Math.round(n(gp * { C: .34, W: .42, OD: .5, DD: .78, E: 2.35 }[pos], .15)), ft: pois(gp * { C: .008, W: .018, OD: .014, DD: .05, E: .19 }[pos] * (lvl === 'C' ? .1 : 1)),
     blk: Math.round(n(gp * ({ C: .6, W: .45, OD: 1.25, DD: 2.05, E: .3 }[pos] + (pos === 'DD' ? (G.p.at.tough - 70) * .018 : 0)), .1)), toi: Math.round(gp * (min + gauss(0, .5) + (rel - 78) * (kind() === 'E' ? .02 : .06))) };
 }
 function addStats(a, b) { const o = { ...a }; for (const k in b) o[k] = (o[k] || 0) + b[k]; return o; }
@@ -201,17 +201,31 @@ const GRADES = [[92.5, 'A+'], [88.5, 'A'], [85, 'A−'], [81.5, 'B+'], [78, 'B']
 const gradeOf = q => GRADES.find(g => q >= g[0])[1];
 
 /* ============================================================
-   JUNIORS
+   JUNIORS, AND COLLEGE. A college is the same thing with half the games, a cage on your helmet and some very old opponents
    ============================================================ */
-const jrBase = t => [39.5, 44.5, 49.5][t];                      // what it takes to hold a place
-function makeJunior(tier, avoid = []) {
-  const c = pickOf(JUNIORS.filter(c => c.tier === tier && !avoid.includes(c.id)));
-  return { id: c.id, tier, s: clamp(gauss([44, 50, 58][tier], 5), 34, 70), bus: ri([10, 7, 5][tier], [17, 13, 11][tier]), wk: [60, 90, 150][tier] + ri(0, 4) * 10 };
+const isCol = c => !!JUNIORS[c.id].col;
+const halfOf = c => isCol(c) ? 17 : 34;                         // games before Christmas, and the same again after
+const jrBase = c => [39.5, 44.5, 49.5][c.tier] + (isCol(c) ? 4 : 0);   // what it takes to hold a place
+const jrBar = c => isCol(c) ? 56 : 52.5;                        // and what's ordinary in that league
+function makeJunior(tier, avoid = [], col = 0, lg = '') {
+  const c = pickOf(JUNIORS.filter(c => c.col === col && c.tier === tier && (!lg || c.lg === lg) && !avoid.includes(c.id))), s = clamp(gauss([44, 50, 58][tier], 5), 34, 70);
+  return col ? { id: c.id, tier, s, bus: ri(2, 6), wk: 0, essay: ri(4, 12) * 500 } : { id: c.id, tier, s, bus: ri([10, 7, 5][tier], [17, 13, 11][tier]), wk: [60, 90, 150][tier] + ri(0, 4) * 10 };
 }
-const jrTier = c => tierFor(ovr() + (G.jr && G.jr.id === c.id ? (G.coach - 50) * .05 : 0) - jrBase(c.tier));
+const jrTier = c => tierFor(ovr() + (G.jr && G.jr.id === c.id ? (G.coach - 50) * .05 : 0) - jrBase(c));
 function juniorOpt(c, verb) {
   const C = JUNIORS[c.id], t = Math.min(5, jrTier(c));
-  return { t: `${verb} ${C.name}`, sub: `${TIER[c.tier]}, ${roleWords(t)}`, sub2: `Longest bus ride: ${c.bus} hours`, a: 'jr', c, badge: ['jr', c.id] };
+  return { t: `${C.col ? 'Go to college at' : verb} ${C.name}`, sub: `${(C.col ? TIERC : TIER)[c.tier]}, ${roleWords(t)}`, sub2: C.col ? `Longest essay: ${num(c.essay)} words` : `Longest bus ride: ${c.bus} hours`, a: 'jr', c, badge: ['jr', c.id] };
+}
+/* the colleges that would have you: the best one where you'd get a game, then one a step down. They've no use for a fighter */
+function colleges(n) {
+  const best = isE() ? -1 : [2, 1, 0].find(t => tierFor(ovr() - [43.5, 48.5, 53.5][t]) <= 4) ?? -1, out = [];
+  if (best >= 0) for (const t of [best, Math.max(0, best - 1)].slice(0, n)) out.push(makeJunior(t, out.map(c => c.id), 1));
+  return out;
+}
+function brochures(l) {
+  const seen = G.used.includes('brochure') || G.fl.brochure; G.fl.brochure = 1;
+  if (l.length > 1) return seen ? 'The man with the brochure’s back, and he’s brought another man with another brochure.' : 'Two men have been by with brochures. Your mom’s got two new mugs.';
+  return seen ? `The man with the brochure’s back. It’s a new brochure, and it’s for ${JUNIORS[l[0].id].name}.` : `There’s a man here from ${JUNIORS[l[0].id].name}, with a brochure. He’s given your mom a mug.`;
 }
 function juniorCard() {
   const tiers = G.p.stars >= 5 ? [2, 2, 1] : [2, 1, 0], got = [];
@@ -227,8 +241,15 @@ function nextJuniorCard() {
   c.s = clamp(c.s * .6 + [44, 50, 58][c.tier] * .4 + gauss(0, 4.5), 34, 72);
   opts.push({ t: `Stay in ${JUNIORS[c.id].name}`, sub: `${cap1(roleWords(Math.min(5, jrTier(c))))}, same bed`, a: 'stay', badge: ['jr', c.id] });
   const want = c.tier < 2 && h.q >= 77 ? [c.tier + 1, c.tier] : h.tier >= 4 && c.tier > 0 ? [c.tier - 1, c.tier] : [c.tier];
-  for (const t of want) { const n = makeJunior(t, got); got.push(n.id); opts.push(juniorOpt(n, 'Ask to go to')); }
-  return { k: 'move', title: 'Stay or ask for a trade?', text: 'Juniors get traded all the time. It’s mostly for other juniors, and once for a photocopier.', opts, pick: null };
+  for (const t of want) { const n = makeJunior(t, got, 0, JUNIORS[c.id].lg); got.push(n.id); opts.push(juniorOpt(n, 'Ask to go to')); }     // trades stay inside the league
+  const col = h.q >= 72 ? colleges(1) : []; for (const n of col) opts.push(juniorOpt(n));
+  return { k: 'move', col: col.length, title: col.length ? 'Stay, ask for a trade or go to college?' : 'Stay or ask for a trade?', text: 'Juniors get traded all the time. It’s mostly for other juniors, and once for a photocopier.' + (col.length ? ' ' + brochures(col) : ''), opts, pick: null };
+}
+/* you can't play on the farm until you're twenty, so you need somewhere to go if the big club sends you back */
+function fallbackCard() {
+  const c = G.jr, cols = c && !isCol(c) && tierFor(campScore(G.team, G.con) - 1.5) >= 5 ? colleges(2) : []; if (!cols.length) return null;
+  return { k: 'move', title: 'Where will you play if you don’t make it?', text: `They’ll send you back if you’re not ready, and you’re too young for the farm. ${brochures(cols)}`, pick: null,
+    opts: [{ t: `Go back to ${JUNIORS[c.id].name}`, sub: `${cap1(roleWords(Math.min(5, jrTier(c))))}, same bed`, a: 'stay', badge: ['jr', c.id] }, ...cols.map(n => juniorOpt(n))] };
 }
 function jrSummer() {
   G.step = 'junior'; G.cards = [];
@@ -239,41 +260,45 @@ function jrSummer() {
 function jrStart() {
   const c = G.jr;
   G.S = { jr: 1, me: 0, str: c.s, res: '', w: 0, l: 0, o: 0, st: {}, note: G.S && G.S.note2 || [], form2: 0, sit: 0, qs: 0, qw: 0, gp: 0 };
+  if (isCol(c)) G.S.note.push(line('campus'));
   G.tier = Math.min(5, jrTier(c)); if (G.tier === 5 && kind() !== 'E' && chance(.5)) G.tier = kind() === 'D' ? 3 : 4;
-  jrPart(34);
+  jrPart(halfOf(c));
   const o = ovr(), good = o >= (G.p.age >= 19 ? 68.5 : G.p.age === 18 ? 66 : 64.5) && !isE();
   if (good && G.p.age >= 17 && !G.S.hurt && !(G.fl.wj >= 2)) { G.fl.wj = (G.fl.wj || 0) + 1; G.cards = draw('xmas', 1); if (G.cards.length) { G.step = 'mid'; return; } }
   jrEnd();
 }
 function jrPart(n) {
-  const S = G.S, c = G.jr, q = ovr() + formMod() + S.form2 + gauss(0, 2.6), rel = q - (c.tier + 52.5) + 76;
+  const S = G.S, c = G.jr, col = isCol(c), q = ovr() + formMod() + S.form2 + gauss(0, 2.6), rel = q - (c.tier + jrBar(c)) + 76;
   let gp = n - Math.min(n, (S.first ? 0 : Math.round(G.miss * .8)) + S.sit); S.sit = 0;
-  if (!S.hurt && chance(P().hurt * 1.05 * G.inj)) { const h = rollInjury(); S.hurt = h; const out = Math.min(gp, h.sev === 2 ? gp : Math.round(h.g * .8)); gp -= out; if (out) S.note.push(`Missed ${out} game${out > 1 ? 's' : ''} with ${h.n}.`); G.mil += [1, 2, 7][h.sev]; }
+  if (!S.hurt && chance(P().hurt * 1.05 * G.inj * (col ? .6 : 1))) { const h = rollInjury(); S.hurt = h; const out = Math.min(gp, h.sev === 2 ? gp : Math.round(h.g * .8)); gp -= out; if (out) S.note.push(`Missed ${out} game${out > 1 ? 's' : ''} with ${h.n}.`); G.mil += [1, 2, 7][h.sev]; }
   S.first = 1;
   const sh = isG() ? (G.tier <= 3 ? .72 : .4) : G.tier === 5 ? .7 : 1, mine = Math.round(gp * sh);
   S.str = c.s + (rel - 76) * P().boost * (isG() ? sh : 1) * (gp / n);
   const r = results(n, S.str); S.res += r;
-  let st = statLine(rel - (G.tier >= 4 ? 2 : 0), mine, 1, 'J'); if (isG()) st = { ...st, ...starts(r, mine) };
+  let st = statLine(rel - (G.tier >= 4 ? 2 : 0), mine, 1, col ? 'C' : 'J'); if (isG()) st = { ...st, ...starts(r, mine) };
   S.st = addStats(S.st, st); S.gp += mine; S.qs += rel * mine; S.qw += mine;
 }
 function jrEnd() {
-  const S = G.S, c = G.jr;
-  jrPart(34); tally(S);
-  const q = S.qw ? S.qs / S.qw : ovr() - 52.5 + 76, aw = [], pts = S.w * 2 + S.o; let end = '', won = 0;
-  if (pts >= 62) { let r = 0; while (r < 4 && chance(logi((S.str - 54.5) / 6.5))) r++; won = r === 4; end = won ? 'Won the Thermos, which is what juniors play for.' : ['Out in the first round.', 'Out in the second round.', 'Lost in the third round.', 'Lost the final. You could see your reflection in the Thermos.'][r]; }
+  const S = G.S, c = G.jr, col = isCol(c), n = halfOf(c), par = ovr() - jrBar(c) + 76;
+  jrPart(n); tally(S);
+  const q = S.qw ? S.qs / S.qw : par, aw = [], pts = S.w * 2 + S.o; let end = '', won = 0, r = 0;
+  if (col) {                                                     // the best of them play one-night knockouts for it
+    if (pts >= 41) { while (r < 4 && chance(logi((S.str - 53) / 10))) r++; won = r === 4; end = won ? 'Won the Flask, which is what the colleges play for. It’s the chemistry kind.' : ['Out of the national tournament in one night.', 'Won a game at the national tournament, and then lost one.', 'Lost in the final four.', 'Lost the final. The Flask’s got measurements up the side, so you know how close you got.'][r]; }
+    else end = 'Didn’t make the national tournament. You had an exam that week anyway.';
+  } else if (pts >= 62) { while (r < 4 && chance(logi((S.str - 54.5) / 6.5))) r++; won = r === 4; end = won ? 'Won the Thermos, which is what juniors play for.' : ['Out in the first round.', 'Out in the second round.', 'Lost in the third round.', 'Lost the final. You could see your reflection in the Thermos.'][r]; }
   else end = 'Missed the playoffs. Home by Easter.';
-  if (won) aw.push('Thermos champion');
-  if (S.gp > 40) { if (q >= 86 && chance(.7)) aw.push('Junior all-star'); if (q >= 92 && chance(.5)) aw.push('Junior player of the year'); }
+  if (won) aw.push(col ? 'Flask champion' : 'Thermos champion');
+  if (S.gp > n * 1.18) { if (q >= 86 && chance(.7)) aw.push(col ? 'All-American' : 'Junior all-star'); if (q >= 92 && chance(.5)) aw.push(col ? 'College player of the year' : 'Junior player of the year'); }
   if (S.wj) aw.push(S.wj);
   aw.forEach(a => G.aw[a] = (G.aw[a] || 0) + 1);
   const pay = c.wk * 34 / 1e6; G.bank += pay * .4; G.earn += pay;
   G.fame = Math.round(G.fame * (1.3 + clamp((q - 74) * .035, -.1, 1)) + (S.wj ? 26000 : 0));
-  let yd = Math.min(Math.max(0, 7 - G.leg), .7 + (q >= 82 ? .5 : 0) + (won ? .7 : 0) + (aw.includes('Junior player of the year') ? .8 : 0) + (S.wj ? 1.2 : 0));
+  let yd = Math.min(Math.max(0, 7 - G.leg), .7 + (q >= 82 ? .5 : 0) + (won ? .7 : 0) + (aw.some(a => /player of the year/.test(a)) ? .8 : 0) + (S.wj ? 1.2 : 0));
   G.leg += yd;
-  const lost = seasonTeeth(S.gp / 68 * .8, S);
+  const lost = seasonTeeth(S.gp / 68 * (col ? .15 : .8), S);     // colleges make you wear a cage
   G.fl.dev = [-.04, 0, .07][c.tier];
-  const gr = grow(ovr() + (q - (ovr() - 52.5 + 76)), Math.min(1, S.gp / 56) * (G.tier >= 4 ? .8 : 1)); G.fl.dev = 0;
-  G.mil = clamp(G.mil + P().wear * .4 + c.bus * .05 + (G.plan > 0 ? 2 : G.plan < 0 ? -3 : 0) - 1.4, 0, 100);
+  const gr = grow(ovr() + (q - par), Math.min(1, S.gp / (n * 1.65)) * (G.tier >= 4 ? .8 : 1)); G.fl.dev = 0;
+  G.mil = clamp(G.mil + P().wear * (col ? .22 : .4) + c.bus * .05 + (G.plan > 0 ? 2 : G.plan < 0 ? -3 : 0) - 1.4, 0, 100);
   G.face.beard = 0;
   G.hist.push({ yr: G.yr, age: G.p.age, lvl: 'J', t: c.id, tier: G.tier, role: roleName(G.tier), gp: S.gp, st: S.st, q, gr: S.gp > 8 ? gradeOf(q) : null, ...gr, w: S.w, l: S.l, o: S.o, res: S.res, end, aw, note: S.note, yd, pay, net: pay * .4, lost, champ: won });
   if (S.hurt && S.hurt.sev === 2) G.fl.rehab = S.hurt.n;
@@ -288,9 +313,10 @@ function tally(S) { S.w = S.l = S.o = 0; for (const c of S.res) c === 'W' ? S.w+
 /* a goalie's own record from the nights he started */
 function starts(r, n) { const a = shuffle([...r]).slice(0, n), c = x => a.filter(y => y === x).length; return { w: c('W'), l: c('L'), ol: c('O') }; }
 /* what the season did to your face */
+const awayRink = S => !S.jr ? pickOf(TEAMS).at : isCol(G.jr) ? pickOf(['Michigan', 'Maine', 'North Dakota', 'Vermont', 'Wisconsin', 'Alaska', 'Ohio', 'Minnesota']) : pickOf(JUNIORS.filter(j => !j.col)).name;
 function seasonTeeth(load, S) {
   const n = loseTeeth(pois(P().teeth * load)), f = G.face;
-  if (n) S.note.push(n === 1 ? line('tooth', TEAMS.concat(JUNIORS.map(j => ({ city: j.name })))[S.jr ? 32 + ri(0, 23) : ri(0, 31)].city) : line('teeth', ['', '', 'Two', 'Three', 'Four', 'Five'][Math.min(5, n)]));
+  if (n) S.note.push(n === 1 ? line('tooth', awayRink(S)) : line('teeth', ['', '', 'Two', 'Three', 'Four', 'Five'][Math.min(5, n)]));
   if (f.scars < 4 && chance({ C: .11, W: .11, OD: .11, DD: .17, G: .02, E: .34 }[G.p.pos] * load)) f.scars++;
   if (f.nose < 2 && chance({ C: .04, W: .04, OD: .04, DD: .07, G: .005, E: .17 }[G.p.pos] * load)) { f.nose++; S.note.push(line('nose')); }
   f.eye = isE() ? (chance(.6) ? 1 : 0) : chance(.07 * load) ? 1 : 0;
@@ -333,7 +359,7 @@ const firstDeal = aav => ({ type: 'first', yrs: 3, left: 3, aav, farm: FARMPAY, 
 function undraftedCard() {
   const ids = shuffle([...TEAMS.keys()]).sort((a, b) => G.L.d[a] - G.L.d[b]), three = [ids[0], ids[ri(2, 8)], ids[ri(12, 24)]].sort((a, b) => G.L.s[b] - G.L.s[a]);
   return { k: 'move', title: 'Nobody took you. Three teams called anyway', text: 'Two hundred and twenty-four names, none of them yours. But somebody has to fill out training camp, and you own your own skates.', pick: null,
-    opts: three.map(t => ({ t: `Try out for ${full(t)}`, sub: G.L.d[t] < -1 ? 'Short of bodies' : G.L.d[t] < 1.2 ? 'A few people ahead of you' : 'A lot of people ahead of you', sub2: `Farm team in ${TEAMS[t].farm}`, a: 'join', team: t, badge: ['team', t] })) };
+    opts: three.map(t => ({ t: `Try out for the ${full(t)}`, sub: G.L.d[t] < -1 ? 'Short of bodies' : G.L.d[t] < 1.2 ? 'A few people ahead of you' : 'A lot of people ahead of you', sub2: `Farm team: ${farmFull(t)}`, a: 'join', team: t, badge: ['team', t] })) };
 }
 
 /* ============================================================
@@ -360,7 +386,7 @@ const ptsOf = t => { const r = recOf(t); return r[0] * 2 + r[2]; };
 const byPts = (a, b) => ptsOf(b) - ptsOf(a) || recOf(b)[0] - recOf(a)[0] || a - b;
 const divTable = (t = G.team) => TEAMS.filter(x => x.dv === TEAMS[t].dv).map(x => x.id).sort(byPts);
 function seedsOf(conf) {
-  const all = TEAMS.filter(t => t.conf === conf).map(t => t.id), win = [0, 1].map(d => divTable(conf * 16 + d * 8)[0]).sort(byPts);
+  const all = TEAMS.filter(t => t.conf === conf).map(t => t.id), win = [0, 1].map(d => divTable(TEAMS.find(t => t.dv === conf * 2 + d).id)[0]).sort(byPts);
   return [...win, ...all.filter(t => !win.includes(t)).sort(byPts).slice(0, 6)];
 }
 function series(a, b) { const p = clamp(logi((strength(a) - strength(b)) * .06), .2, .8); let x = 0, y = 0; while (x < 4 && y < 4) chance(p) ? x++ : y++; return [x, y]; }
@@ -403,15 +429,17 @@ function startSeason() {
   const age = G.p.age, notes = [];
   let t = tierFor(campScore(G.team, G.con) + gauss(0, 1.1));
   if (t >= 5 && age < 20 && !(age === 19 && ovr() >= 66 && chance(.5))) {       // too young for the farm
-    G.fl.back = (G.fl.back || 0) + 1; if (!G.jr) G.jr = makeJunior(1); G.jr.s = clamp(G.jr.s * .7 + 16 + gauss(0, 4), 36, 72);
-    G.S = { note2: [line('sentback', JUNIORS[G.jr.id].name)] }; return jrStart();
+    const next = G.fl.next; delete G.fl.next;                                   // once you've been paid to play, no college will have you back, but your old junior team will
+    G.fl.back = (G.fl.back || 0) + 1; if (next) { G.fl.old = G.jr; G.jr = next; } else { if (!G.jr || (G.proY && isCol(G.jr))) G.jr = G.fl.old || makeJunior(1); G.jr.s = clamp(G.jr.s * .7 + 16 + gauss(0, 4), 36, 72); }
+    G.S = { note2: [line(next ? 'sentcol' : 'sentback', JUNIORS[G.jr.id].name)] }; return jrStart();
   }
+  delete G.fl.next;
   if (t === 6 && G.con.type === 'one' && G.proY >= 3) {                           // to get to the farm you have to clear waivers
     const want = [...TEAMS.keys()].filter(x => x !== G.team && tierFor(campScore(x, G.con)) <= 4);
-    if (want.length && G.con.aav < 3 && chance(.45)) { const x = pickOf(want), c = G.con; arrive(x); G.con = c; notes.push(line('claimed', full(x))); t = tierFor(campScore(x, c)); }
-    else notes.push(line('cleared', TEAMS[G.team].farm));
-  } else if (t === 6 && G.fl.wasUp) notes.push(line('down', TEAMS[G.team].farm));
-  else if (t <= 4 && !G.fl.wasUp) { notes.push(line('madeit', TEAMS[G.team].city)); G.fl.wasUp = 1; if (!G.fl.debut) G.fl.debut = G.yr; }
+    if (want.length && G.con.aav < 3 && chance(.45)) { const x = pickOf(want), c = G.con; arrive(x); G.con = c; notes.push(line('claimed', 'the ' + full(x))); t = tierFor(campScore(x, c)); }
+    else notes.push(line('cleared', farmShort(G.team)));
+  } else if (t === 6 && G.fl.wasUp) notes.push(line('down', farmShort(G.team)));
+  else if (t <= 4 && !G.fl.wasUp) { notes.push(line('madeit', TEAMS[G.team].at)); G.fl.wasUp = 1; if (!G.fl.debut) G.fl.debut = G.yr; }
   G.tier = t;
   G.S = { me: 0, str: 50, res: '', fres: '', w: 0, l: 0, o: 0, oth: restOfLeague(), gp: 0, gpF: 0, st: {}, stF: {}, qs: 0, qw: 0, qf: 0, note: notes, po: [], seed: 0, form2: 0, out: false, sit: 0, tier0: t, team0: G.team, load: 0, fs: clamp(gauss(50, 6), 36, 64) };
   const S = G.S; let gp = 50 - Math.min(50, G.miss);
@@ -457,9 +485,9 @@ function midCards() {
   return draw('mid', 1);
 }
 function callUp() {
-  const T = TEAMS[G.team];
-  return { k: 'call', title: 'It’s ten to two, and the phone’s ringing', text: line('call', T.city), pick: null, opts: [
-    { t: 'Drive there right now', fx: { coach: 5, mil: 1 }, f2: 1.2, r: line('drove', T.city) },
+  const T = TEAMS[G.team], w = T.farm.trip;
+  return { k: 'call', title: 'It’s ten to two, and the phone’s ringing', text: w ? line('call', T.at) : line('callnear', 'the ' + T.name), pick: null, opts: [
+    { t: ['Go there right now', 'Drive there right now', 'Get on the first flight'][w], fx: { coach: 5, mil: 1 }, f2: 1.2, r: line(['walked', 'drove', 'flew'][w], T.at) },
     { t: 'Phone your parents first', fx: { fam: 8 }, f2: .5, r: 'Your dad said “good, good, good” and hung up. They beat you to the rink.' },
     { t: 'Ask who’s hurt', fx: { room: 7, coach: -1 }, f2: 0, r: `It was the guy whose stall you got. He’d left you a note. It said “the tap on the left is hot”.` }] };
 }
@@ -478,7 +506,7 @@ function scratched() {
 }
 function traded() {
   const S = G.S, me = ptsNow(), ids = shuffle([...TEAMS.keys()].filter(t => t !== G.team && (me > 1.15 ? G.L.s[t] < 51 : G.L.s[t] > 49))), t = ids[0], T = TEAMS[t], n = pickOf(NAMES.last);
-  return { k: 'traded', team: t, title: `You’ve been traded to ${T.city}`, text: line('traded', `${n} and a ${pickOf(['second', 'third', 'fourth', 'sixth'])}-round pick`), pick: null, opts: [
+  return { k: 'traded', team: t, title: `You’ve been traded to the ${full(t)}`, text: line('traded', `${n} and a ${pickOf(['second', 'third', 'fourth', 'sixth'])}-round pick`), pick: null, opts: [
     { t: 'Get on the next flight', fx: { coach: 5, fam: -5 }, f2: .8, r: `You landed at five and played at seven. You passed it to somebody on the other team, out of habit.` },
     { t: 'Take a day to say goodbye', fx: { fam: 3, room: -2 }, f2: -.4, r: 'It took nineteen minutes. You spent the rest of the day in a parking lot.' },
     { t: 'Drive, with everything you own', fx: { fam: 5, coach: -4 }, f2: 0, r: 'It was eleven hundred kilometres with a barbecue on the back seat. You had a really nice time.' }] };
@@ -611,8 +639,8 @@ const owned = () => G.p.age < 27 && G.proY < 7;
 const cap1 = s => s.replace(/^./, c => c.toUpperCase());
 function offerOpt(t, con, verb) {
   const tags = [], k = tierFor(campScore(t, con)); if (G.fl.rec) tags.push(G.fl.rec[t] + ' last season');
-  tags.push(k >= 5 && con.type === 'two' ? `farm team in ${TEAMS[t].farm}` : roleWords(k)); if (TEAMS[t].tax === 0) tags.push('no state tax');
-  return { t: `${verb} ${full(t)}`, sub: conText(con), sub2: cap1(tags.join(', ')), a: 'sign', team: t, con, badge: ['team', t] };
+  tags.push(k >= 5 && con.type === 'two' ? `farm team is the ${farmFull(t)}` : roleWords(k)); if (TEAMS[t].tax === 0) tags.push('no state tax');
+  return { t: `${verb} the ${full(t)}`, sub: conText(con), sub2: cap1(tags.join(', ')), a: 'sign', team: t, con, badge: ['team', t] };
 }
 function freeAgency(title, text, stay) {
   const o = ovr(), age = G.p.age, L = G.L, opts = [], cur = G.team, old = age - P().pk2, E = isE();
@@ -653,7 +681,7 @@ function rightsCard() {
     later ? { t: 'Go to arbitration', a: 'arb', con: deal(1.03, 1, true), con1: deal(.82, 1, true), p: .55, sub: 'A stranger picks the number, after your team explain what’s wrong with you', chips: [['flat', 'Could go either way'], ['bad', 'Coach']] }
       : { t: 'Stay home until they pay more', a: 'hold', con: deal(1.08, ri(5, 7), true), con1: short, p: .5, sub: 'They can’t fine you for staying home if you don’t have a contract', chips: [['flat', 'Could go either way'], ['bad', 'Coach']] }];
   if (o >= 79 && chance(.22)) {
-    const t = pickOf(TEAMS.filter(t => t.id !== G.team && campScore(t.id, null) > 6 && (!isE() || G.L.job[t.id]))); if (t) { const c = deal(1.2, ri(4, 6)); c.ntc = 0; opts.push({ t: `Sign ${t.city}’s offer sheet`, a: 'sheet', team: t.id, con: c, sub: `${conText(c)}. ${city} have a week to match it`, badge: ['team', t.id] }); }
+    const t = pickOf(TEAMS.filter(t => t.id !== G.team && campScore(t.id, null) > 6 && (!isE() || G.L.job[t.id]))); if (t) { const c = deal(1.2, ri(4, 6)); c.ntc = 0; opts.push({ t: `Sign ${t.short}’s offer sheet`, a: 'sheet', team: t.id, con: c, sub: `${conText(c)}. ${city} have a week to match it`, badge: ['team', t.id] }); }
   }
   return { k: 'rfa', title: 'Your contract’s up, but you can’t leave', text: line('owned', city), opts, pick: null };
 }
@@ -697,7 +725,10 @@ function proSummer(slid) {
     ageLeague(); G.con.left--;
     const c = contractCard(); if (c) G.cards.push(c.quiet || c);
     if (c && c.quiet) { G.news.push('They’ve bought you out.'); G.bank += c.keep * .55; }
-  } else if (f.back) ageLeague();
+  } else {
+    if (f.back) ageLeague();
+    const c = G.p.age < 20 && fallbackCard(); if (c) G.cards.push(c);
+  }
   if (f.rehab) G.cards.push(rehabCard(f.rehab));
   else if (canRetire() && !G.cards.some(c => c.opts && c.opts.some(o => o.a === 'retire')) && f.asked !== G.yr - 1 && (G.p.age >= P().pk2 + 4 || G.mil > 74)) { f.asked = G.yr; G.cards.push({ k: 'ev', id: 'onemore', pick: null }); }
   G.cards.push(...draw('pro', G.cards.length > 1 ? 1 : 2));
@@ -715,7 +746,7 @@ function askTrade() {
   if (!chance(clamp(.34 + (ovr() - 74) * .03, .15, .8))) { G.coach = clamp(G.coach - 8, 0, 100); G.room = clamp(G.room - 4, 0, 100); return 'They said no. By lunch it was on the radio, with callers.'; }
   const l = movers(3); if (!l.length) return 'Bev phoned around for you. It was a short list, and most of it was on vacation.';
   G.cards = G.cards.filter(c => c.k === 'ev' || c.k === 'rehab');
-  G.cards.unshift({ k: 'trade', title: 'Some teams are interested', text: 'Bev, your agent, has faxed you a list. She owns the last fax machine in Ontario.', pick: null, opts: [{ t: `Stay with ${full(G.team)}`, sub: 'Forget you asked', a: 'stay', badge: ['team', G.team] }, ...l] });
+  G.cards.unshift({ k: 'trade', title: 'Some teams are interested', text: 'Bev, your agent, has faxed you a list. She owns the last fax machine in Ontario.', pick: null, opts: [{ t: `Stay with the ${full(G.team)}`, sub: 'Forget you asked', a: 'stay', badge: ['team', G.team] }, ...l] });
   return null;
 }
 
@@ -774,7 +805,8 @@ function resolve(card) {
   const sign = (t, con) => { if (t !== G.team) arrive(t); G.con = { ...con, paid: 0 }; };
   switch (card.k) {
     case 'move':
-      if (o.a === 'jr') { const first = !G.jr; G.jr = o.c; if (!first) { G.coach = 50; G.room = 46; } }
+      if (o.a === 'jr' && pro()) f.next = o.c;                    // only if they send you back
+      else if (o.a === 'jr') { const first = !G.jr; if (isCol(o.c)) f.old = G.jr; G.jr = o.c; if (!first) { G.coach = 50; G.room = 46; } }
       if (o.a === 'join') { G.team = o.team; G.con = firstDeal(.97); G.coach = 50; G.room = 48; }
       break;
     case 'sign': case 'cut':
@@ -788,7 +820,7 @@ function resolve(card) {
     case 'quiet':
       if (o.a === 'retire') { f.quit = 'quiet'; break; } if (o.a === 'swiss') { f.quit = 'swiss'; break; }
       f.waits = (f.waits || 0) + 1;
-      if (chance(o.p)) { const l = TEAMS.filter(t => t.id !== G.team && (!isE() || G.L.job[t.id])), t = pickOf(l.length ? l : TEAMS).id; sign(t, twoWay()); G.miss = 6; log(`You went to ${TEAMS[t].city}’s camp with your own tape and your own towel. In October somebody broke a wrist, and they handed you his locker.`); }
+      if (chance(o.p)) { const l = TEAMS.filter(t => t.id !== G.team && (!isE() || G.L.job[t.id])), t = pickOf(l.length ? l : TEAMS).id; sign(t, twoWay()); G.miss = 6; log(`You went to ${TEAMS[t].short}’s camp with your own tape and your own towel. In October somebody broke a wrist, and they handed you his locker.`); }
       else f.quit = 'quiet';
       break;
     case 'rfa':
@@ -796,7 +828,7 @@ function resolve(card) {
       if (o.a === 'more') { const y = chance(o.p); G.con = y ? o.con : o.con1; log(y ? 'They said yes so quickly that you wish you’d said three.' : 'They said no, and slid the first one back across the table with one finger.'); }
       if (o.a === 'arb') { const y = chance(o.p); G.con = y ? o.con : o.con1; up('coach', -6); up('room', 2); log(`${line('arb')} ${y ? 'The stranger liked you anyway' : 'The stranger agreed with them'}. ${conText(G.con)}.`); }
       if (o.a === 'hold') { const y = chance(o.p); G.con = y ? o.con : o.con1; up('coach', y ? -3 : -8); if (!y) G.miss += 12; log(y ? `They blinked in September. ${conText(G.con)}.` : 'Nobody blinked. You skated with a men’s league in the mornings until November, and a dentist hip-checked you.'); }
-      if (o.a === 'sheet') { if (chance(.5)) { G.con = o.con; up('coach', -7); up('room', -3); log(`They matched it with an hour to go, through gritted teeth. You’re very rich and nobody’s saved you a seat.`); } else { const c = TEAMS[G.team].city; sign(o.team, o.con); log(`${c} didn’t match. They got some draft picks for you, and a grudge, which they’ll keep.`); } }
+      if (o.a === 'sheet') { if (chance(.5)) { G.con = o.con; up('coach', -7); up('room', -3); log(`They matched it with an hour to go, through gritted teeth. You’re very rich and nobody’s saved you a seat.`); } else { const c = TEAMS[G.team].short; sign(o.team, o.con); log(`${c} didn’t match. They got some draft picks for you, and a grudge, which they’ll keep.`); } }
       if (o.a === 'walk') return 'refa';
       break;
     case 'extend':
@@ -810,13 +842,13 @@ function resolve(card) {
       if (o.a === 'rush') { addType('P', -4); G.mil += 7; G.inj *= 1.4; } else addType('P', -1.5);
       log(line({ team: 'rehabT', own: 'rehabO', rush: 'rehabR' }[o.a])); break;
     case 'ir': fx(o.fx); log(o.r); break;
-    case 'call': fx(o.fx); S.form2 += o.f2; G.tier = 5; S.up = 1; S.note.push(f.debut ? 'You got called up in January.' : `You played your first game in the big league, in ${TEAMS[G.team].city}.`); if (!f.debut) { f.debut = G.yr; G.leg += .6; up('fam', 3); } f.wasUp = 1; log(o.r); break;
+    case 'call': fx(o.fx); S.form2 += o.f2; G.tier = 5; S.up = 1; S.note.push(f.debut ? 'You got called up in January.' : `You played your first game in the big league, in ${TEAMS[G.team].at}.`); if (!f.debut) { f.debut = G.yr; G.leg += .6; up('fam', 3); } f.wasUp = 1; log(o.r); break;
     case 'next': fx(o.fx); S.form2 += o.f2; G.tier = kind() === 'D' ? 3 : 4; log(o.r); break;
     case 'bench': { fx(o.fx); const y = chance(o.p); if (y) { S.form2 += 1.5; S.sit += 3; } else { G.tier = isG() ? 4 : 5; G.L.d[G.team] += .8; } log(y ? o.yr : o.nr); break; }
     case 'traded': {
       const t = card.team, old = G.team, c = G.con, r = results(34, G.L.s[old]), n = x => (S.res + r).split(x).length - 1; fx(o.fx);
-      S.oth[old] = [n('W'), n('L'), n('O')]; const city = TEAMS[old].city; arrive(t); G.con = c; f.traded = 1; S.me = 0; S.res = results(50, G.L.s[t]); tally(S);
-      G.tier = clamp(tierFor(campScore(t, c)), 1, G.con.type === 'one' ? 5 : 6); if (G.tier > 4 && chance(.6)) G.tier = kind() === 'D' ? 3 : isG() ? 4 : 4; S.form2 += o.f2; S.note.push(`Traded from ${city} in January.`); log(o.r); break;
+      S.oth[old] = [n('W'), n('L'), n('O')]; arrive(t); G.con = c; f.traded = 1; S.me = 0; S.res = results(50, G.L.s[t]); tally(S);
+      G.tier = clamp(tierFor(campScore(t, c)), 1, G.con.type === 'one' ? 5 : 6); if (G.tier > 4 && chance(.6)) G.tier = kind() === 'D' ? 3 : isG() ? 4 : 4; S.form2 += o.f2; S.note.push(`Traded from the ${TEAMS[old].name} in January.`); log(o.r); break;
     }
     case 'hurt': {
       const h = S.hurt;
@@ -920,7 +952,7 @@ function say(s) {
   if (!s) return '';
   const f = G.fl, T = G.team != null ? TEAMS[G.team] : null, J = G.jr ? JUNIORS[G.jr.id] : null, nm = G.nm, kid = nm.kids[f.kids ? Math.min(2, f.kids - 1) : 0], inJr = !T || (G.S && G.S.jr && G.step === 'mid');
   const w = { pn: nm.partner, job: nm.job, kid, kid1: nm.kids[0], age: G.p.age, nkid: nm.kids[f.kids || 0] || 'Pat', dog: nm.dog, host: nm.host, nick: nm.nick, mate: nm.mate, heir: nm.heir, num: G.p.num, teeth: teethLeft(), last: G.p.name.trim().split(/\s+/).pop(), first: G.p.name.trim().split(/\s+/)[0],
-    city: T ? T.city : J ? J.name : '', team: inJr && J ? J.nick : T ? T.name : '', farm: T ? T.farm : '', town: inJr && J ? J.name : T ? (G.tier === 6 ? T.farm : T.city) : '', jr: J ? J.name : '', jrs: J ? J.nick : '', coach: G.L && T && !inJr ? G.L.co[G.team] : nm.coach };
+    city: T ? T.at : J ? J.name : '', team: inJr && J ? J.nick : T ? T.name : '', farm: T ? T.farm.town : '', town: inJr && J ? J.name : T ? (G.tier === 6 ? T.farm.town : T.at) : '', jr: J ? J.name : '', jrs: J ? J.nick : '', coach: G.L && T && !inJr ? G.L.co[G.team] : nm.coach };
   return s.replace(/\{(\w+)\}/g, (m, k) => w[k] ?? m);
 }
 /* what the player is told before choosing */
@@ -952,4 +984,16 @@ function view(card) {
   if (card.k === 'ev') { const E = CARD[card.id]; return { title: say(E.t), text: say(typeof E.x === 'function' ? E.x() : E.x), opts: E.o.map(o => ({ t: say(o.t), sub: '', chips: chipsOf(o) })) }; }
   if (card.k === 'final') { const F = FINALS[G.p.pos][card.i]; return { title: F.t, text: F.x, scene: F, opts: F.o.map(o => { const a = P().at.find(x => x[0] === o.k); return { t: o.t, sub: `${a[1]} ${Math.round(G.p.at[o.k])}`, chips: [] }; }) }; }
   return { title: card.title, text: card.text, opts: card.opts.map(o => ({ t: o.t, sub: o.sub || '', sub2: o.sub2 || '', badge: o.badge, chips: chipsOf(o) })) };
+}
+
+/* a career saved before the teams were real. The numbers still line up, so only the words that were already written down need changing */
+function renamed(s) {
+  const to = {}, T = OLD.teams.split('|').map(x => x.split('/')), J = OLD.juniors.split('|').map(x => x.split('/'));
+  T.forEach(([, , f], i) => { to[f] = TEAMS[i].farm.town; });
+  J.forEach(([c, n], i) => { const j = JUNIORS[i]; if (s.lvl === 'J' || !to[c]) to[c] = j.name; to[`${c} ${n}`] = `${j.name} ${j.nick}`; });
+  T.forEach(([c, n], i) => { to[c] = TEAMS[i].city; to[`${c} ${n}`] = full(i); });
+  const re = new RegExp(Object.keys(to).sort((a, b) => b.length - a.length).map(k => k.replace(/\./g, '\\.')).join('|'), 'g');
+  const fix = x => { if (typeof x === 'string') return x.replace(re, m => to[m]); if (x && typeof x === 'object') for (const k in x) x[k] = fix(x[k]); return x; };
+  fix(s.cards); fix(s.news); for (const h of s.hist || []) fix(h.note); if (s.S) { fix(s.S.note); fix(s.S.note2); }
+  s.v = 2; return s;
 }

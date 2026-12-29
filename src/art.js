@@ -56,52 +56,23 @@ function face(o) {
 }
 
 /* ============================================================
-   CRESTS: 24 x 24, c = mark, b = background showing through
+   BADGES: a tile for the pros and a shield for juniors and colleges, in the team's colours, with its letters on, like a scoreboard.
+   They aren't the teams' logos. If you've added a picture of your own for a team, that goes here instead (see ui.js)
    ============================================================ */
-const st = (d, c, w = 2, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
-const ICON = {
-  donair: (c, b) => `<path d="M4.500 10.500h15L12.800 23h-1.600z" fill="${c}"/><circle cx="6.300" cy="7.800" r="2.900" fill="${c}"/><circle cx="10.200" cy="5.400" r="3.200" fill="${c}"/><circle cx="14.600" cy="5.800" r="3.100" fill="${c}"/><circle cx="17.900" cy="8" r="2.700" fill="${c}"/>${st('M5.500 10.800h13', b, 1.3)}${st('M9 14.500l6-2M10.500 18l3.500-1.200', b, 1.2)}`,
-  toboggan: c => st('M1.800 18H16.500c4.800 0 7-5.500 3.700-8.500-1.700-1.400-3.900-.2-3.500 1.700', c, 2.6) + st('M4 13.500h10.500M5.500 13.500V18M9.500 13.500V18M13.500 13.500V18', c, 1.8) + st('M3 22h18', c, 1.2),
-  cone: (c, b) => `<path d="M10 2h4l5 16.500H5zM2.500 18.500h19V22h-19z" fill="${c}"/><path d="M8.600 7.500h6.800l1 3.400H7.600zM6.700 13.500h10.600l.8 2.500H5.900z" fill="${b}"/>`,
-  bench: c => `<path d="M2.500 4.500h19v3h-19zM2.500 9h19v3h-19zM1.500 14h21v3h-21zM4 17h2.600v5H4zM17.400 17H20v5h-2.600z" fill="${c}"/>`,
-  raccoon: (c, b) => `<path d="M3.500 2l5.500 3.300h6L20.500 2l1 8.500c0 6.500-5 11.500-9.500 11.500S2.500 17 2.500 10.500z" fill="${c}"/><path d="M3.200 11.500c2-4 6.300-3.300 8.800.6 2.500-3.900 6.800-4.600 8.800-.6-1 4.600-5.800 5.400-8.800 2.200-3 3.200-7.800 2.400-8.800-2.200z" fill="${b}"/><circle cx="8" cy="11.700" r="1.500" fill="${c}"/><circle cx="16" cy="11.700" r="1.500" fill="${c}"/><ellipse cx="12" cy="18.200" rx="1.900" ry="1.400" fill="${b}"/>`,
-  stacks: (c, b) => `<path d="M4 22L5 11h3.500l1 11zM10 22l1-8h3.500l1 8zM15.500 22l.8-6h3.500l1 6z" fill="${c}"/><circle cx="8.500" cy="6.800" r="2.300" fill="${c}"/><circle cx="12" cy="4.500" r="2.800" fill="${c}"/><circle cx="16.500" cy="5" r="3.200" fill="${c}"/><circle cx="20" cy="8" r="2" fill="${c}"/><path d="M5 13.500h4M11 16h4M16 18h4" stroke="${b}" stroke-width="1.200"/>`,
-  snow: c => `<path d="M6.500 13a4.500 4.500 0 0 1 .6-9 6 6 0 0 1 11.200 1.400A3.900 3.900 0 0 1 18 13z" fill="${c}"/>${st('M6.500 16.500v5M4.300 17.800l4.400 2.500M8.700 17.800l-4.400 2.500M15.500 16.500v5M13.300 17.800l4.400 2.500M17.700 17.800l-4.400 2.500', c, 1.5)}`,
-  bowl: (c, b) => `<path d="M1.500 11.500h21c0 6-4 10-10.500 10S1.500 17.500 1.500 11.500z" fill="${c}"/>${st('M7.500 9c-1.500-2 1.500-3 0-5.500M12 9c-1.500-2 1.500-3 0-5.500M16.500 9c-1.500-2 1.500-3 0-5.500', c, 1.7)}${st('M5 15c3 1.500 11 1.500 14 0', b, 1.2)}`,
-  pigeon: (c, b) => `<path d="M1.500 20.500c2.500-6.500 6-10 11-11 0-4 1.700-6.500 4.600-6.500 2.200 0 3.600 1.300 3.900 3.300l2.300 1.500-2.500.9c.2 7.800-3.800 11.300-9.800 11.300H7z" fill="${c}"/><circle cx="17.700" cy="6.300" r="1" fill="${b}"/>${st('M7 17.500c3.500.2 7-1.500 8.500-5', b, 1.3)}${st('M10.500 20v2.500M14 19.500v3', c, 1.4)}`,
-  sign: (c, b) => `<path d="M12 1.500c3 1.800 6 1.900 8.800.9C22.500 8.500 21.500 17 12 22.500 2.500 17 1.500 8.500 3.200 2.400 6 3.400 9 3.300 12 1.500z" fill="${c}"/><path d="M8 18.500L10.500 7h3L16 18.500c-1.200 1.200-2.500 2-4 2.700-1.500-.7-2.800-1.500-4-2.700z" fill="${b}"/>${st('M12 9v1.700M12 13v2M12 17.300v1.700', c, 1.2)}`,
-  grudge: c => `<path d="M1.500 5.500l9.500 5v3.200L1.500 9.500zM22.500 5.500l-9.500 5v3.200l9.500-4.200z" fill="${c}"/><circle cx="7" cy="14" r="1.900" fill="${c}"/><circle cx="17" cy="14" r="1.900" fill="${c}"/>${st('M6.500 20.500c3-2.800 8-2.800 11 0', c, 2.2)}`,
-  bridge: c => `<path d="M.5 15.500h23V18H.5zM5.500 5h2.400v16H5.500zM16.100 5h2.400v16h-2.400z" fill="${c}"/>${st('M1 14C4 12.500 5.800 9.500 6.700 5.800 8.500 11.800 15.500 11.800 17.300 5.800 18.200 9.500 20 12.500 23 14M10 11v4M12 11.500v4M14 11v4', c, 1.3)}`,
-  briefcase: (c, b) => `${st('M8.500 6.500V4h7v2.500', c, 2)}<rect x="1.500" y="6.500" width="21" height="14.500" rx="1.500" fill="${c}"/>${st('M1.500 13h8M14.500 13h8', b, 1.4)}<rect x="10" y="11.500" width="4" height="3.200" fill="${b}"/>`,
-  possum: (c, b) => `<circle cx="5" cy="5.500" r="3.600" fill="${c}"/><circle cx="19" cy="5.500" r="3.600" fill="${c}"/><circle cx="5" cy="5.500" r="1.700" fill="${b}"/><circle cx="19" cy="5.500" r="1.700" fill="${b}"/><path d="M3.500 9.500C5.500 4 18.500 4 20.500 9.500c0 5-5 9-8.500 13.200C8.500 18.500 3.500 14.500 3.500 9.500z" fill="${c}"/><ellipse cx="8.300" cy="10.800" rx="1.500" ry="2" fill="${b}"/><ellipse cx="15.700" cy="10.800" rx="1.500" ry="2" fill="${b}"/><circle cx="12" cy="19.800" r="1.400" fill="${b}"/>`,
-  manatee: (c, b) => `<path d="M1.500 12c0-5.500 4.500-8 9.500-8 5.500 0 8.500 3.500 9 7.500l2.300-1.500c1.500 2.500 1 6-2 7-1.500-.8-2.300-1.800-2.600-2.800-1.700 2.800-4.700 4.200-7.700 4.200L8.800 22 5.500 20.500l.5-3C3 16.800 1.500 14.800 1.500 12z" fill="${c}"/><circle cx="6.500" cy="9.500" r="1.100" fill="${b}"/>${st('M3 14.300c1.500.8 3 .8 4.200 0', b, 1.2)}`,
-  iguana: (c, b) => `<path d="M1.500 15.500C3 11 6 8.500 9.500 8L11 4.500l1.700 3L14.500 3.500 16 7.300 18.500 5l.5 4 3.500-.5-1.700 4c.7 5-2.300 9-6.800 9H9c-1.200-1.700-1.200-3.500 0-5H4z" fill="${c}"/><circle cx="8.300" cy="11.700" r="1.300" fill="${b}"/>${st('M4.500 14.600c2 0 3.500-.3 5-1', b, 1.1)}`,
-  wind: c => st('M1.500 8.500h12.500a3.200 3.200 0 1 0-3-4.300M1.500 13h17.500a3.200 3.200 0 1 1-3 4.300M1.500 17.500h8.500a2.400 2.400 0 1 1-2.200 3.300', c, 2.3),
-  elevator: (c, b) => `<path d="M4 22V8.500l3-4h.8V1.500h4.400v3h.8l3 4V22zM16.800 22v-9.500l5.200 3V22z" fill="${c}"/><path d="M8.700 7.500h2.600v2.800H8.700zM8 17h4v5H8z" fill="${b}"/>${st('M4 13h12', b, 1.1)}`,
-  mitten: (c, b) => `<path d="M4 17.500V9.500C4 4.500 6.800 1.500 10.300 1.500s6.200 3 6.200 8v2.700c1.300-2.500 5.700-2.700 5.400.8-.3 2.300-3 3.700-4.400 5.500z" fill="${c}"/><rect x="3.500" y="18.500" width="14.500" height="4" rx="1" fill="${c}"/>${st('M6.500 10.500l2.300 2.300 2.300-2.300 2.300 2.300', b, 1.2)}`,
-  slice: (c, b) => `<path d="M1 7C6.500 1.500 17.500 1.500 23 7L12 23z" fill="${c}"/>${st('M3.200 9.500c5-4 12.600-4 17.600 0', b, 1.5)}<circle cx="9" cy="11.500" r="1.700" fill="${b}"/><circle cx="14.700" cy="12.300" r="1.700" fill="${b}"/><circle cx="11.800" cy="17" r="1.500" fill="${b}"/>`,
-  spark: (c, b) => `<path d="M10 1h4v3.500h-4zM8.500 4.500h7V10h-7zM6.500 10.500h11v4h-11zM9 14.500h6V20H9z" fill="${c}"/>${st('M9 7h6', b, 1)}${st('M12 20v1.500M15 20v3h-4', c, 1.5)}${st('M4 19l2 1M3.500 22.500l2.500-.5M20 19l-2 1M20.500 22.500l-2.500-.5', c, 1.2)}`,
-  bubbler: (c, b) => `<path d="M3 12.500h18c0 3.500-2.500 5.500-6 5.700V22.500H9v-4.300c-3.500-.2-6-2.200-6-5.700z" fill="${c}"/>${st('M17.500 11C17.500 2.500 7.500 1.500 7 9', c, 2.2)}<path d="M15.800 8.500h3.400v4h-3.400z" fill="${c}"/>${st('M6 14.800h12', b, 1)}`,
-  gem: (c, b) => `<path d="M6 3h12l5 6.200L12 22 1 9.200z" fill="${c}"/>${st('M1.500 9.200h21M6 3l3 6.200L12 22M18 3l-3 6.200L12 22M9 9.200L12 3l3 6.200', b, 1.1)}`,
-  hat: (c, b) => `<path d="M.8 15.500c2.700 4.700 19.700 4.700 22.400 0 .4-2.300-2-2.500-4.300-1.300L17 6c-1-3-3.500-1.300-5-1.300S8 3 7 6l-1.900 8.200C2.800 13 .4 13.200.8 15.500z" fill="${c}"/><path d="M5.900 11.200c3.600 1.500 8.600 1.500 12.200 0l.5 2c-4.200 1.600-9 1.600-13.200 0z" fill="${b}"/>`,
-  flapjack: (c, b) => `<rect x="1.500" y="17" width="21" height="4.600" rx="2.300" fill="${c}"/><rect x="2.200" y="11.500" width="19.600" height="4.600" rx="2.300" fill="${c}"/><rect x="1.500" y="6" width="21" height="4.600" rx="2.300" fill="${c}"/><rect x="9" y="2" width="6" height="3.600" rx=".6" fill="${c}"/>${st('M17.500 8.500v5.500', b, 1.6)}`,
-  plug: c => `<path d="M7 1.500h2.500V7H7zM13 1.500h2.500V7H13zM4 7h14.500v4c0 4.500-3 7-7.200 7S4 15.500 4 11z" fill="${c}"/>${st('M11.300 17.500c0 6 10 5.500 10-1V9', c, 2.2)}`,
-  umbrella: c => `<path d="M1.500 12.500C1.500 6.500 6 3 12 3s10.500 3.500 10.500 9.500c-1.800-1.600-3.600-1.600-5.200 0-1.700-1.600-3.500-1.600-5.300 0-1.800-1.600-3.600-1.600-5.300 0-1.600-1.600-3.400-1.600-5.200 0z" fill="${c}"/>${st('M12 1.500v18a2.200 2.200 0 0 0 4.400 0', c, 1.7)}`,
-  drip: (c, b) => `<path d="M10.500 1c2.600 3.300 3.700 5 3.700 6.800a3.700 3.700 0 0 1-7.400 0C6.800 6 7.900 4.300 10.500 1zM2.500 13.500h16V17c0 3.300-2 5.500-5.200 5.500H7.700c-3.200 0-5.200-2.200-5.200-5.500z" fill="${c}"/>${st('M18.500 15h1.300a2.200 2.200 0 0 1 0 4.500h-1.800', c, 1.8)}`,
-  nose: (c, b) => `<path d="M9.500 1c.5 5-1.200 8-4.500 12.500-2 3 0 5.500 3 5 1.300 2 4.700 2 6.200.3 2.800.5 4.800-1.300 4.800-4.300V1z" fill="${c}"/>${st('M8.500 15.300c1-.8 2.300-.6 2.800.3', b, 1.4)}<path d="M9.500 19.500c1 1.300 1.500 1.900 1.500 2.700a1.500 1.500 0 0 1-3 0c0-.8.500-1.400 1.500-2.700z" fill="${c}"/>`,
-  neon: c => `${st('M4 21.500V9.500a4 4 0 0 1 4-4h6V1.800L21.500 8 14 14.200v-3.700H9v11z', c, 1.7)}<g fill="${c}"><circle cx="6.500" cy="18.800" r="1"/><circle cx="6.500" cy="15" r="1"/><circle cx="6.500" cy="11.200" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="13.800" cy="8" r="1"/><circle cx="17.600" cy="8" r="1"/></g>`,
-  clapper: (c, b) => `<rect x="2" y="10" width="20" height="12.500" rx="1" fill="${c}"/><path d="M1.500 7.300L20.500 1.200l1.100 3.500L2.600 10.800z" fill="${c}"/>${st('M6.500 6.500l2.300 1.700M11.300 5l2.300 1.700M16.200 3.400l2.300 1.700', b, 1.700)}${st('M5 14.500h14M5 18h8', b, 1.300)}`,
-  mirage: c => `<path d="M4.500 12.500a7.500 7.500 0 0 1 15 0z" fill="${c}"/>${st('M1.500 16c1.800-1.600 3.500-1.600 5.300 0s3.500 1.600 5.200 0 3.500-1.600 5.300 0 3.500 1.600 5.200 0M4 20.500c1.400-1.300 2.700-1.300 4 0s2.700 1.300 4 0 2.700-1.300 4 0 2.700 1.300 4 0', c, 1.8)}${st('M12 1v1.500M3.500 5l1.200 1M20.500 5l-1.200 1', c, 1.6)}`,
-};
-function crest(t, size = 40, cls = '') {
-  const T = TEAMS[t], c = second(T.c1, T.c2);
-  return `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${/stick/.test(cls) ? '<circle cx="24" cy="24" r="24" fill="#fff"/>' : ''}<circle cx="24" cy="24" r="${/stick/.test(cls) ? 22 : 24}" fill="${T.c1}"/><circle cx="24" cy="24" r="${/stick/.test(cls) ? 19.6 : 21.4}" fill="none" stroke="${c}" stroke-width="1.500"/><g transform="translate(${/stick/.test(cls) ? '11.5 11.5) scale(1.04' : '10.6 10.6) scale(1.117'})">${ICON[T.icon](c, T.c1)}</g></svg>`;
+const LOGO = {};
+const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f’']/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const TILE = 'M13 2h22a11 11 0 0 1 11 11v22a11 11 0 0 1-11 11H13A11 11 0 0 1 2 35V13A11 11 0 0 1 13 2Z', SHIELD = 'M5 4h38v21c0 10.500-8.500 16-19 19.700C13.500 41 5 35.500 5 25Z';
+const breadth = s => [...s].reduce((w, c) => w + ({ M: 1.07, W: 1.04, I: .41, L: .62, F: .62, E: .64, T: .64, J: .68 }[c] || .78), 0);     // letter widths in Bowlby One
+function mark(name, o, size, cls, pro) {
+  const own = LOGO[slug(name)], svg = x => `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${x}</svg>`;
+  if (own) return svg(`<rect width="48" height="48" rx="11" fill="#fff"/><image href="${own}" x="3" y="3" width="42" height="42"/>`);
+  const shape = pro ? TILE : SHIELD, base = pro ? 'M2 35h44a11 11 0 0 1-11 11H13A11 11 0 0 1 2 35Z' : 'M10.300 35.500h27.400C34.200 39.900 29.400 42.800 24 44.700 18.600 42.800 13.800 39.900 10.300 35.500Z';
+  const f = Math.min(pro ? 18 : 16, (pro ? 38 : 31.500) / breadth(o.abbr)), art = `<path d="${shape}" fill="${o.c1}"/><path d="${base}" fill="${contrast(o.c1, o.c2) > 1.250 ? o.c2 : on(o.c1)}"/><path d="${shape}" fill="none" stroke="#8fa3b0" stroke-opacity=".45"/>${size < 30 ? '' : `<text x="24" y="${(19 + f * .371).toFixed(1)}" text-anchor="middle" class="sh2" font-family="Bowlby One,Impact,Arial Black,sans-serif" font-size="${f.toFixed(1)}" fill="${on(o.c1)}">${o.abbr}</text>`}`;
+  return svg(/stick/.test(cls) ? `<path d="${shape}" fill="#fff" stroke="#fff" stroke-width="4"/><g transform="translate(2.400 2.400) scale(.9)">${art}</g>` : art);
 }
-const LETTERS = { 10: 'SM', 14: 'VO' };
-function shield(id, size = 40, cls = '') {
-  const J = JUNIORS[id], c = second(J.c1, J.c2), l = LETTERS[id] || J.name.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2), edge = /stick/.test(cls);
-  return `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${edge ? '<path d="M3 3h42v22c0 12-9.500 18-21 22C12.500 43 3 37 3 25z" fill="#fff"/>' : ''}<path d="M5 5h38v20c0 10.500-8.500 16-19 19.700C13.500 41 5 35.500 5 25z" fill="${J.c1}"/><path d="M7.800 7.800h32.400V25c0 8.800-7 13.500-16.200 16.800C14.800 38.500 7.800 33.800 7.800 25z" fill="none" stroke="${c}" stroke-width="1.500"/><text x="24" y="29.500" text-anchor="middle" class="sh2" font-size="${l.length > 1 ? 15.5 : 20}" fill="${c}">${l}</text></svg>`;
-}
+const crest = (t, size = 40, cls = '') => mark(full(t), TEAMS[t], size, cls, 1);
+const farmCrest = (t, size = 40, cls = '') => mark(farmFull(t), TEAMS[t].farm, size, cls, 1);
+const shield = (id, size = 40, cls = '') => mark(JUNIORS[id].name + ' ' + JUNIORS[id].nick, JUNIORS[id], size, cls, 0);
 const badge = (b, size) => !b ? '' : b[0] === 'team' ? crest(b[1], size) : shield(b[1], size);
 
 /* ============================================================
@@ -150,7 +121,7 @@ function play(pos, i, sel, c1, c2) {
   <path d="M12 32H348" stroke="${RED}" stroke-width="2.400"/><path d="M0 226H360" stroke="${BLUE}" stroke-width="8"/>${ring(92, 98)}${ring(268, 98)}<path d="M158 32a22 22 0 0 0 44 0Z" fill="#b5daf0" stroke="${RED}" stroke-width="1.600"/><path d="M168 32V20h24v12" fill="#e3ebf0" stroke="${RED}" stroke-width="2.400"/>
   ${D.foe ? `<path d="${D.foe}" fill="none" stroke="${foe}" stroke-width="2.400" stroke-dasharray="2 6" stroke-linecap="round"/>` : ''}${D.foes.map(X).join('')}${D.mates.map(O).join('')}${D.gk ? keeper(D.gk, D.us ? c1 : foe) : ''}
   ${D.p.map((ds, j) => `<g class="route${sel === j ? ' on' : sel != null ? ' off' : ''}">${ds.map(d => `<path d="${d}" class="line" marker-end="url(#tip${sel === j ? 'O' : 'B'})"/>`).join('')}</g>`).join('')}
-  ${D.gkme ? `<rect x="${me[0] - 19}" y="${me[1] - 12}" width="38" height="24" rx="7" fill="${c1}" stroke="#fff" stroke-width="2.500"/>` : `<circle cx="${me[0]}" cy="${me[1]}" r="14" fill="${c1}" stroke="#fff" stroke-width="2.500"/>`}<text x="${me[0]}" y="${me[1] + 5}" text-anchor="middle" class="me" fill="${second(c1, c2)}">${esc(G.p.num)}</text><circle cx="${D.puck[0]}" cy="${D.puck[1]}" r="5" fill="#0d1318" stroke="#fff" stroke-width="1.500"/></svg>`;
+  ${D.gkme ? `<rect x="${me[0] - 19}" y="${me[1] - 12}" width="38" height="24" rx="7" fill="${c1}" stroke="#fff" stroke-width="2.500"/>` : `<circle cx="${me[0]}" cy="${me[1]}" r="14" fill="${c1}" stroke="#fff" stroke-width="2.500"/>`}<text x="${me[0]}" y="${me[1] + 5}" text-anchor="middle" class="me" fill="${on(c1)}">${esc(G.p.num)}</text><circle cx="${D.puck[0]}" cy="${D.puck[1]}" r="5" fill="#0d1318" stroke="#fff" stroke-width="1.500"/></svg>`;
 }
 
 /* ============================================================
@@ -176,4 +147,4 @@ function medal(kind) {
   if (kind === 'star') return `<svg width="28" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 3l3 7.300 7.800.6-6 5 1.900 7.600L13 19.300l-6.700 4.200 1.900-7.600-6-5 7.800-.6z" fill="${g}"/></svg>`;
   return `<svg width="28" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M6 1h6l3 9H9zM20 1h-6l-3 9h6z" fill="${BLUE}"/><circle cx="13" cy="18" r="8.500" fill="${g}"/><circle cx="13" cy="18" r="5.500" fill="none" stroke="${d}" stroke-width="1.500"/></svg>`;
 }
-const medalFor = a => /^Kettle/.test(a) ? 'kettle' : /champion/i.test(a) ? 'cup' : /all-star|MVP|of the year|valuable/i.test(a) ? 'star' : 'ribbon';
+const medalFor = a => /^Kettle/.test(a) ? 'kettle' : /champion/i.test(a) ? 'cup' : /all-star|all-american|MVP|of the year|valuable/i.test(a) ? 'star' : 'ribbon';
