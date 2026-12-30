@@ -8,7 +8,9 @@ Pick one of six positions and leave home at 16. You live with a host family, go 
 
 The teams are real, as they stood for 2026–27: the NHL, its AHL farm teams, the three Canadian major junior leagues and 60 colleges. The players, coaches and trophies are made up. None of it is connected to, or approved by, any league, club or school.
 
-The badges are plain tiles in each team's colours, not the teams' logos. If you've got logo files of your own, you can add them under "Team logos" on the title screen. They're matched by file name and kept on your device, not in here.
+Team logos are built into the page and work offline. Add your own images under "Team logos" on the title screen to override individual teams on this device. Restoring built-in logos removes those overrides.
+
+Logos belong to the respective clubs and schools. Artwork sources include NHL.com, TheAHL.com, Chris Creamer’s SportsLogos.Net and College Hockey News. Individual source URLs are recorded in `src/art.js`.
 
 It's the hockey one. The football one is [Fourth & Forever](https://github.com/ZanierM/fourth-and-forever).
 
