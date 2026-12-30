@@ -115,8 +115,17 @@ function strip(grow) {
   <div class="where"><div class="wrap"><span>${iceWords(leg)}</span>${next ? `<span class="next">${next[1]} in ${Math.max(1, Math.ceil((next[0] - leg) * 1.78))} feet</span>` : ''}</div></div>`;
 }
 function hud(when) {
-  const p = G.p, J = G.jr && JUNIORS[G.jr.id], big = !inJuniors() && G.team != null, club = big ? (onTheFarm() ? `${farmFull(G.team)}, on the farm` : full(G.team)) : J ? `${J.name} ${J.nick}` : '';
-  return `<header class="hud"><div class="wrap"><div class="who">${snap(side(), G.step === 'mid' && G.face.eye ? { eye: 1 } : {})}<div><h1 id="top" tabindex="-1">${esc(p.name)}</h1>${club ? `<p>${club}</p>` : ''}<p>${P().name === 'Attacking defence' || P().name === 'Shutdown defence' ? 'Defence' : P().name}, ${p.age}, ${when}</p></div><div class="rate"><b>${Math.round(ovr())}</b>Rating</div></div>
+  const p = G.p, J = G.jr && JUNIORS[G.jr.id];
+  let club = '', logo = '';
+  if (!inJuniors() && G.team != null) {
+    const farm = onTheFarm();
+    club = farm ? `${farmFull(G.team)}, on the farm` : full(G.team);
+    logo = (farm ? farmCrest : crest)(G.team, 74);
+  } else if (J) {
+    club = `${J.name} ${J.nick}`;
+    logo = shield(G.jr.id, 74);
+  }
+  return `<header class="hud"><div class="wrap"><div class="who">${logo}<div><h1 id="top" tabindex="-1">${esc(p.name)}</h1>${club ? `<p>${club}</p>` : ''}<p>${P().name === 'Attacking defence' || P().name === 'Shutdown defence' ? 'Defence' : P().name}, ${p.age}, ${when}</p></div><div class="rate"><b>${Math.round(ovr())}</b>Rating</div></div>
   ${G.step === 'offer' ? '' : stats([[G.bank < 0 ? 'Owed' : 'Saved', brief(Math.abs(G.bank))], ['Coach', Math.round(G.coach)], ['Team', Math.round(G.room)], ['Family', Math.round(G.fam)], ['Wear', Math.round(G.mil), G.mil > 55]])}</div></header>${strip()}`;
 }
 
